@@ -79,7 +79,8 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 	        delayLabel = new Label("Delay:");
 			delayLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-	        delay = new TextField("Give delay");
+	        delay = new TextField();
+	        delay.setPromptText("Delay in ms");
 	        delay.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
 	        delay.setPrefWidth(150);
 
