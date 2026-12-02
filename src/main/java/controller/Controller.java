@@ -8,6 +8,8 @@ import simu.model.FestivalConfig;
 import java.io.IOException;
 
 public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
+	private static final long MAX_DELAY_MILLIS = 5000;
+
 	private IEngine engine;
 	private ISimulatorUI ui;
 	
@@ -23,17 +25,21 @@ public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 			
 			double duration = ui.getTime();
 			int expectedVisitors = ui.getExpectedVisitors();
+			long delay = ui.getDelay();
 
 			if (!Double.isFinite(duration) || duration <= 0) {
 				throw new IllegalArgumentException("Simulation time must be a positive number.");
 			}
 			if (expectedVisitors < 0) {
-				throw new IllegalArgumentException("Expected visitors cant be a negative number.");
+				throw new IllegalArgumentException("Expected visitors cannot be negative.");
+			}
+			if (delay < 0 || delay > MAX_DELAY_MILLIS) {
+				throw new IllegalArgumentException("Delay must be between 0 and 5000 milliseconds.");
 			}
 			
 			engine = new MyEngine(this, config, duration, expectedVisitors); // NEW
-			engine .setSimulationTime(duration);
-			engine.setDelay(ui.getDelay());
+			engine.setSimulationTime(duration);
+			engine.setDelay(delay);
 			ui.getVisualisation().clearDisplay();
 			((Thread) engine).start();
 			return true;
@@ -45,14 +51,21 @@ public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 	
 	@Override
 	public void decreaseSpeed() { // hidastetaan moottorisäiettä
-		engine.setDelay((long)(engine.getDelay()*1.10));
+		adjustDelay(1.10);
 	}
 
 	@Override
 	public void increaseSpeed() { // nopeutetaan moottorisäiettä
-		engine.setDelay((long)(engine.getDelay()*0.9));
+		adjustDelay(0.90);
 	}
 
+	private void adjustDelay(double factor) {
+		if (engine == null) {
+			return;
+		}
+		long adjustedDelay = Math.round(engine.getDelay() * factor);
+		engine.setDelay(Math.max(0, Math.min(MAX_DELAY_MILLIS, adjustedDelay)));
+	}
 
 	/* Simulation results passing to the UI
 	 * Because FX-UI updates come from engine thread, they need to be directed to the JavaFX thread
