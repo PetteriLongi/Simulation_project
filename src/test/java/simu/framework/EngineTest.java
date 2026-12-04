@@ -70,8 +70,8 @@ class EngineTest {
             super(new NoOpController());
 
             servicePoints = new ServicePoint[] {
-                    new ServicePoint(new SequenceGenerator(1.0), eventList, EventType.ENTRANCE_COMPLETE),
-                    new ServicePoint(new SequenceGenerator(1.0), eventList, EventType.BAR_COMPLETE)
+                    new ServicePoint(new SequenceGenerator(1.0), eventList, EventType.ENTRANCE_COMPLETE, 1),
+                    new ServicePoint(new SequenceGenerator(1.0), eventList, EventType.BAR_COMPLETE, 1)
             };
 
             // First arrival is at time 1; the next is at time 101, after closing.
@@ -102,12 +102,12 @@ class EngineTest {
                 }
                 case ENTRANCE_COMPLETE -> {
                     ServiceCompletion completion = (ServiceCompletion) event;
-                    servicePoints[0].completeService();
+                    servicePoints[0].completeService(completion.getCustomer());
                     servicePoints[1].addQueue(completion.getCustomer());
                 }
                 case BAR_COMPLETE -> {
                     ServiceCompletion completion = (ServiceCompletion) event;
-                    servicePoints[1].completeService();
+                    servicePoints[1].completeService(completion.getCustomer());
                     exits++;
                 }
                 default -> throw new IllegalStateException(
@@ -192,7 +192,7 @@ class EngineTest {
                     if (!(event instanceof ServiceCompletion completion)) {
                         throw new IllegalStateException("Expected a service completion event.");
                     }
-                    servicePoints[0].completeService();
+                    servicePoints[0].completeService(completion.getCustomer());
                     completionTimes.add(Clock.getInstance().getTime());
                 }
                 default -> throw new IllegalStateException(
