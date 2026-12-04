@@ -55,8 +55,8 @@ class EngineTest {
             super(new NoOpController());
 
             servicePoints = new ServicePoint[] {
-                    new ServicePoint(new SequenceGenerator(1.0), eventList, EventType.ENTRANCE_COMPLETE),
-                    new ServicePoint(new SequenceGenerator(1.0), eventList, EventType.BAR_COMPLETE)
+                    new ServicePoint(new SequenceGenerator(1.0), eventList, EventType.ENTRANCE_COMPLETE, 1),
+                    new ServicePoint(new SequenceGenerator(1.0), eventList, EventType.BAR_COMPLETE, 1)
             };
 
             // First arrival is at time 1; the next is at time 101, after closing.

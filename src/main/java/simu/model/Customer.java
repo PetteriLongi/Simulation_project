@@ -15,7 +15,13 @@ public class Customer {
 	private static int completedCustomerCount = 0;
 	private VisitorState state = VisitorState.DECISION;
 	private int completedActivities = 0;
-	
+	/** Time when the visitor joined the queue it is in now. */
+	private double queueJoinTime;
+	/** Time when the visitor's current service started. */
+	private double serviceStartTime;
+	/** Time when the visitor's current service will end. Used to find who finishes first. */
+	private double serviceEndTime;
+
 	public Customer() {
 	    id = i++;
 	    
@@ -57,6 +63,24 @@ public class Customer {
 	}
 	public void recordCompletedActivity() {
 		completedActivities++;
+	}
+	public double getQueueJoinTime() {
+		return queueJoinTime;
+	}
+	public void setQueueJoinTime(double queueJoinTime) {
+		this.queueJoinTime = queueJoinTime;
+	}
+	public double getServiceStartTime() {
+		return serviceStartTime;
+	}
+	public void setServiceStartTime(double serviceStartTime) {
+		this.serviceStartTime = serviceStartTime;
+	}
+	public double getServiceEndTime() {
+		return serviceEndTime;
+	}
+	public void setServiceEndTime(double serviceEndTime) {
+		this.serviceEndTime = serviceEndTime;
 	}
 	
 	public void reportResults() {

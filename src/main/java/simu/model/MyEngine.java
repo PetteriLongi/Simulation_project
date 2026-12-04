@@ -71,9 +71,15 @@ public class MyEngine extends Engine {
 		}
 		servicePoints = new ServicePoint[3];
 	
-		servicePoints[0]=new ServicePoint(new Normal(config.getPositiveDouble("service.entrance.mean"), config.getPositiveDouble("service.entrance.variance")), eventList, EventType.ENTRANCE_COMPLETE);
-		servicePoints[1]=new ServicePoint(new Normal(config.getPositiveDouble("service.bar.mean"), config.getPositiveDouble("service.bar.variance")), eventList, EventType.BAR_COMPLETE);
-		servicePoints[2]=new ServicePoint(new Normal(config.getPositiveDouble("service.toilet.mean"), config.getPositiveDouble("service.toilet.variance")), eventList, EventType.TOILET_COMPLETE);
+		int entranceServers = config.getPositiveInt("servers.entrance");
+		int barServers = config.getPositiveInt("servers.bar");
+			// TODO: Get the bar staff count from the GUI instead of festival.properties
+			// // (Trello card: "Implement configurable user input")
+		int toiletServers = config.getPositiveInt("servers.toilet");
+
+		servicePoints[0]=new ServicePoint(new Normal(config.getPositiveDouble("service.entrance.mean"), config.getPositiveDouble("service.entrance.variance")), eventList, EventType.ENTRANCE_COMPLETE, entranceServers);
+		servicePoints[1]=new ServicePoint(new Normal(config.getPositiveDouble("service.bar.mean"), config.getPositiveDouble("service.bar.variance")), eventList, EventType.BAR_COMPLETE, barServers);
+		servicePoints[2]=new ServicePoint(new Normal(config.getPositiveDouble("service.toilet.mean"), config.getPositiveDouble("service.toilet.variance")), eventList, EventType.TOILET_COMPLETE, toiletServers);
 	}
 
 	private void scheduleNextArrival() {
@@ -273,5 +279,23 @@ public class MyEngine extends Engine {
 
 		// NEW GUI
 		controller.showEndTime(Clock.getInstance().getTime());
+
+		String[] names = {"Entrance", "Bar", "Toilet"};
+		for (int i = 0; i < servicePoints.length; i++) {
+			ServicePoint point = servicePoints[i];
+			int served = point.getServedCount();
+			String label = names[i];
+			if (i == 1) { // only the bar shows its staff count
+				label = "Bar (staff: " + point.getServerCount() + ")";
+			}
+			if (served == 0) {
+				System.out.println(label + ": no visitors served");
+			} else {
+				double avgTime = point.getTotalResponseTime() / served; // R = W / C
+				double avgWait = point.getTotalQueueTime() / served;
+				System.out.printf("%s: %d arrived, %d served, average time %.1f min (of which waiting %.1f min)%n",
+						label, point.getArrivalCount(), served, avgTime, avgWait);
+			}
+		}
 	}
 }
