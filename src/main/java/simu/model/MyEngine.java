@@ -173,8 +173,9 @@ public class MyEngine extends Engine {
 		if (!(event instanceof ServiceCompletion completion)) {
 			throw new IllegalStateException("Event is not a ServiceCompletion event.");
 		}
-		servicePoint.completeService();
-		return completion.getCustomer();
+		Customer customer = completion.getCustomer();
+		servicePoint.completeService(customer);
+		return customer;
 	}
 	// Validates that the routing weights are correctly configured
 	private void validateRoutingWeights() {
@@ -294,5 +295,23 @@ public class MyEngine extends Engine {
 
 		// NEW GUI
 		controller.showEndTime(Clock.getInstance().getTime());
+
+		String[] names = {"Entrance", "Bar", "Toilet"};
+		for (int i = 0; i < servicePoints.length; i++) {
+			ServicePoint point = servicePoints[i];
+			int served = point.getServedCount();
+			String label = names[i];
+			if (i == 1) { // only the bar shows its staff count
+				label = "Bar (staff: " + point.getServerCount() + ")";
+			}
+			if (served == 0) {
+				System.out.println(label + ": no visitors served");
+			} else {
+				double avgTime = point.getTotalResponseTime() / served; // R = W / C
+				double avgWait = point.getTotalQueueTime() / served;
+				System.out.printf("%s: %d arrived, %d served, average time %.1f min (of which waiting %.1f min)%n",
+						label, point.getArrivalCount(), served, avgTime, avgWait);
+			}
+		}
 	}
 }

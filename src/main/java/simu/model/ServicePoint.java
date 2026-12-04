@@ -2,34 +2,39 @@ package simu.model;
 
 import eduni.distributions.ContinuousGenerator;
 import simu.framework.Clock;
-import simu.framework.Event;
 import simu.framework.EventList;
 
 import java.util.LinkedList;
 
 public class ServicePoint {
-	private LinkedList<Customer> jono = new LinkedList<Customer>(); // Data Structure used
+	private LinkedList<Customer> queue = new LinkedList<Customer>();
 	private ContinuousGenerator generator;
 	private EventList eventList;
 	private EventType eventTypeScheduled;
-	private final int serverCapacity;
-	//Queuestrategy strategy; // option: ordering of the customer
-	private int busyServers = 0; // Number of busy servers
+	private int serverCount;
 
-	public ServicePoint(ContinuousGenerator generator, EventList eventList, EventType eventType) {
-		this(generator, eventList, eventType, 1); // Default server capacity is 1
+	private int busyServers;
+	private double totalResponseTime;
+	private double totalQueueTime;
+	private double busyTime;
+	private int servedCount;
+	private int arrivalCount;
+
+	public ServicePoint(ContinuousGenerator generator, EventList eventList, EventType eventType){
+		this(generator, eventList, eventType, 1);
 	}
-	public ServicePoint(ContinuousGenerator generator, EventList eventList, EventType eventType, int serverCapacity) {
-		if (serverCapacity <= 0) {
-			throw new IllegalArgumentException("Server capacity must be greater than zero");
+
+	public ServicePoint(ContinuousGenerator generator, EventList eventlist, EventType eventType, int serverCount){
+		if (serverCount <= 0) {
+			throw new IllegalArgumentException("Server count must be positive");
 		}
 
-		this.eventList = eventList;
 		this.generator = generator;
+		this.eventList = eventlist;
 		this.eventTypeScheduled = eventType;
-		this.serverCapacity = serverCapacity;
+		this.serverCount = serverCount;
 	}
-	
+
 	private double samplePositiveServiceTime() {
 		for (int attempt = 0; attempt < 1000; attempt++) {
 			double sample = generator.sample();
@@ -40,36 +45,67 @@ public class ServicePoint {
 		throw new IllegalStateException("Failed to generate a positive service time after 1000 attempts");
 	}
 
-	public void addQueue(Customer a){   // adds a visitor to the queue
-		jono.add(a);
+	public void addQueue(Customer customer) {   // First customer at the queue is always on the service
+		customer.setQueueJoinTime(Clock.getInstance().getTime());
+		queue.add(customer);
+		arrivalCount++;
 	}
 
-	public void beginService() {  		// Begins a new service
-		if (busyServers >= serverCapacity) {
-			throw new IllegalStateException("All servers are busy.");
+	public void beginService() {
+		if (!hasAvailableServer()) {
+			throw new IllegalStateException("No available servers to begin service");
 		}
-		if (jono.isEmpty()) {
-			throw new IllegalStateException("No customers in the queue.");
+		if (queue.isEmpty()) {
+			throw new IllegalStateException("Queue is empty, cannot begin service");
 		}
-		
-		double serviceTime = samplePositiveServiceTime();
-		Customer customer = jono.removeFirst(); // Remove the customer from the queue as they are now being served
 
-		eventList.add(new ServiceCompletion(eventTypeScheduled, Clock.getInstance().getTime() + serviceTime, customer));
+		double startTime = Clock.getInstance().getTime();
+		double serviceTime = samplePositiveServiceTime();
+		Customer customer = queue.removeFirst();
+
+
+		customer.setServiceStartTime(startTime);
+		eventList.add(new ServiceCompletion(eventTypeScheduled, startTime + serviceTime, customer));
 		busyServers++;
 	}
-	public void completeService() {		// Completes a service, customer is no longer on the queue
+	public void completeService(Customer customer) {
 		if (busyServers <= 0) {
-			throw new IllegalStateException("No service in progress.");
+			throw new IllegalStateException("No busy servers to complete service");
 		}
+
+		double now = Clock.getInstance().getTime();
+		double queueJoinTime = customer.getQueueJoinTime();
+		double serviceStartTime = customer.getServiceStartTime();
+
+		totalResponseTime += now - queueJoinTime;
+		totalQueueTime += serviceStartTime - queueJoinTime;
+		busyTime += now - serviceStartTime;
+		servedCount++;
 		busyServers--;
 	}
 
-	public boolean hasAvailableServer(){
-		return busyServers < serverCapacity;
+	public boolean hasAvailableServer() {
+		return busyServers < serverCount;
 	}
-
-	public boolean isOnQueue(){
-		return jono.size() != 0;
+	public boolean isOnQueue() {
+		return !queue.isEmpty();
+	}
+	public int getServerCount() {
+		return serverCount;
+	}
+	public int getServedCount() {
+		return servedCount;
+	}
+	public int getArrivalCount() {
+		return arrivalCount;
+	}
+	public double getTotalResponseTime() {
+		return totalResponseTime;
+	}
+	public double getTotalQueueTime() {
+		return totalQueueTime;
+	}
+	public double getBusyTime() {
+		return busyTime;
 	}
 }
