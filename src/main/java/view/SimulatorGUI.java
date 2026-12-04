@@ -16,6 +16,8 @@ import javafx.scene.layout.*;
 import javafx.scene.text.*;
 
 public class SimulatorGUI extends Application implements ISimulatorUI {
+	private static final String DECIMAL_INPUT = "\\d*(\\.\\d*)?";
+	private static final String INTEGER_INPUT = "\\d*";
 
 	// Controller object (UI needs)
 	private IControllerVtoM controller;
@@ -76,18 +78,25 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	        time = new TextField("1440");
 	        time.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
 	        time.setPrefWidth(150);
+	        time.setTextFormatter(new TextFormatter<String>(change ->
+				change.getControlNewText().matches(DECIMAL_INPUT) ? change : null));
 
 	        delayLabel = new Label("Delay:");
-			delayLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-	        delay = new TextField("Give delay");
+	        delayLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
+	        delay = new TextField("7");
+	        delay.setPromptText("0–5000 ms");
 	        delay.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
 	        delay.setPrefWidth(150);
+	        delay.setTextFormatter(new TextFormatter<String>(change ->
+				change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
 
-			expectedVisitorsLabel = new Label("Expected visitors:");
-			expectedVisitorsLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-			expectedVisitors = new TextField("500");
-			expectedVisitors.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-			expectedVisitors.setPrefWidth(150);
+	        expectedVisitorsLabel = new Label("Expected visitors:");
+	        expectedVisitorsLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
+	        expectedVisitors = new TextField("500");
+	        expectedVisitors.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
+	        expectedVisitors.setPrefWidth(150);
+	        expectedVisitors.setTextFormatter(new TextFormatter<String>(change ->
+				change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
 	                	        
 	        resultLabel = new Label("Total time:");
 			resultLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
@@ -137,12 +146,20 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	/* UI interface methods (controller calls) */
 	@Override
 	public double getTime(){
-		return Double.parseDouble(time.getText());
+		try {
+			return Double.parseDouble(time.getText().trim());
+		} catch (NumberFormatException exception) {
+			throw new IllegalArgumentException("Enter a valid simulation duration.");
+		}
 	}
 
 	@Override
 	public long getDelay(){
-		return Long.parseLong(delay.getText());
+		try {
+			return Long.parseLong(delay.getText().trim());
+		} catch (NumberFormatException exception) {
+			throw new IllegalArgumentException("Enter a delay between 0 and 5000 milliseconds.");
+		}
 	}
 
 	@Override
@@ -167,7 +184,11 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 	@Override 
 	public int getExpectedVisitors() {
-		return Integer.parseInt(expectedVisitors.getText().trim());
+		try {
+			return Integer.parseInt(expectedVisitors.getText().trim());
+		} catch (NumberFormatException exception) {
+			throw new IllegalArgumentException("Enter a valid whole number of expected visitors.");
+		}
 	}
 
 	/* JavaFX-application (UI) start-up */
