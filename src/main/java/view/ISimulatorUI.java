@@ -5,6 +5,9 @@ public interface ISimulatorUI {
 	public double getTime();
 	public long getDelay();
 	int getExpectedVisitors();
+	int getEntranceServers();
+	int getBarServers();
+	int getToiletServers();
 	
 	// Controller gives Engine produced results to the UI
 	public void setEndingTime(double time);

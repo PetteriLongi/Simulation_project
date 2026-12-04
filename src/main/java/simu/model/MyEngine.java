@@ -27,7 +27,7 @@ public class MyEngine extends Engine {
 	private record StageRequest(Customer visitor, RouteOrigin origin) {}
 	private final List<StageRequest> stageRequests = new ArrayList<>();
 
-	public MyEngine(IControllerMtoV controller, FestivalConfig config, double duration, int expectedVisitors){ // NEW
+	public MyEngine(IControllerMtoV controller, FestivalConfig config, double duration, int expectedVisitors, int entranceServers, int barServers, int toiletServers){ // NEW
 		super(controller); // NEW
 		maxActivities = config.getPositiveInt("visitor.maxActivities");
 		stage = new Stage(config.getPositiveInt("stage.capacity"));
@@ -71,21 +71,22 @@ public class MyEngine extends Engine {
 		}
 		servicePoints = new ServicePoint[3];
 	
-		servicePoints[0]=new ServicePoint(new Normal(config.getPositiveDouble("service.entrance.mean"), config.getPositiveDouble("service.entrance.variance")), eventList, EventType.ENTRANCE_COMPLETE);
-		servicePoints[1]=new ServicePoint(new Normal(config.getPositiveDouble("service.bar.mean"), config.getPositiveDouble("service.bar.variance")), eventList, EventType.BAR_COMPLETE);
-		servicePoints[2]=new ServicePoint(new Normal(config.getPositiveDouble("service.toilet.mean"), config.getPositiveDouble("service.toilet.variance")), eventList, EventType.TOILET_COMPLETE);
+		servicePoints[0]=new ServicePoint(new Normal(config.getPositiveDouble("service.entrance.mean"), config.getPositiveDouble("service.entrance.variance")), eventList, EventType.ENTRANCE_COMPLETE, entranceServers);
+		servicePoints[1]=new ServicePoint(new Normal(config.getPositiveDouble("service.bar.mean"), config.getPositiveDouble("service.bar.variance")), eventList, EventType.BAR_COMPLETE, barServers);
+		servicePoints[2]=new ServicePoint(new Normal(config.getPositiveDouble("service.toilet.mean"), config.getPositiveDouble("service.toilet.variance")), eventList, EventType.TOILET_COMPLETE, toiletServers);
 	}
 
+	// Schedules the next visitor arrival if the arrival process is defined
 	private void scheduleNextArrival() {
 		if (arrivalProcess != null) {
 			arrivalProcess.generateNext();
 		}
 	}
-
+	// Routes a visitor to the next destination based on the origin and whether stage visits are allowed
 	private void routeVisitor(Customer visitor, RouteOrigin origin) {
 		routeVisitor(visitor, origin, stage.isPerformanceActive());
 	}
-
+	// Routes a visitor to the next destination based on the origin and whether stage visits are allowed
 	private void routeVisitor(Customer visitor, RouteOrigin origin, boolean allowStage) {
 		visitor.setState(VisitorState.DECISION);
 		
@@ -115,72 +116,14 @@ public class MyEngine extends Engine {
 				throw new IllegalArgumentException("Invalid destination: " + destination);
 		}
 	}
+	// Completes the visit for a visitor, setting their state to EXITED and recording their removal time
 	private void finishVisit(Customer visitor) {
 		visitor.setState(VisitorState.EXITED);
 		visitor.setRemovalTime(Clock.getInstance().getTime());
 		visitor.reportResults();
 	}
 
-	@Override
-	protected void initialization() {
-		Customer.resetForNewRun();
-		stage.reset();
-		stageRequests.clear();
-
-		eventList.add(new Event(EventType.PERFORMANCE_START, firstShowStart));
-		scheduleNextArrival();	 // First arrival in the system
-	}
-
-	@Override
-	protected void runEvent(Event t) {  // B phase events
-
-		switch ((EventType)t.getType()){
-		case VISITOR_ARRIVAL:
-			Customer visitor = new Customer(); // Starts in DECISION
-			servicePoints[0].addQueue(visitor); // Entrance
-			scheduleNextArrival();
-			controller.visualiseCustomer(); // NEW
-			break;
-
-		case ENTRANCE_COMPLETE: // Entrance service completed
-			Customer admitted = servicePoints[0].removeQueue();
-			routeVisitor(admitted, RouteOrigin.ENTRANCE);
-			break;
-
-		case BAR_COMPLETE:
-			Customer fromBar = servicePoints[1].removeQueue();
-			fromBar.recordCompletedActivity();
-			routeVisitor(fromBar, RouteOrigin.BAR);
-			break;
-
-		case TOILET_COMPLETE:
-			Customer fromToilet = servicePoints[2].removeQueue();
-			fromToilet.recordCompletedActivity();
-			routeVisitor(fromToilet, RouteOrigin.TOILET);
-			break;
-		
-		case PERFORMANCE_START:
-			stage.startPerformance();
-			eventList.add(new Event(EventType.PERFORMANCE_END, Clock.getInstance().getTime() + showDuration));
-			break;
-
-		case PERFORMANCE_END:
-			List<Customer> departingVisitors = stage.endPerformance();
-			for (Customer departingVisitor : departingVisitors) {
-				departingVisitor.recordCompletedActivity();
-
-				Trace.out(Trace.Level.INFO, "Customer #" + 
-					departingVisitor.getId() + 
-					" left the stage at " + Clock.getInstance().getTime() +
-					" (attendance: " + departingVisitors.size() + "/" + stage.getCapacity() + ")");
-					
-				routeVisitor(departingVisitor, RouteOrigin.STAGE);
-			}
-			eventList.add(new Event(EventType.PERFORMANCE_START, Clock.getInstance().getTime() + breakDuration));
-			break;
-		}	
-	}
-
+	// Chooses a destination based on the routing weights for the given origin and whether stage visits are allowed
 	private VisitorState chooseDestination(RouteOrigin origin, boolean allowStage) {
 		Map<VisitorState, Integer> weights = routingWeights.get(origin);
 
@@ -225,19 +168,97 @@ public class MyEngine extends Engine {
 		}
 		return lastPositiveDestination;
 	}
-
+	// Completes the service for a given service point and event, returning the customer associated with the service completion
+	private Customer finishService(ServicePoint servicePoint, Event event) {
+		if (!(event instanceof ServiceCompletion completion)) {
+			throw new IllegalStateException("Event is not a ServiceCompletion event.");
+		}
+		servicePoint.completeService();
+		return completion.getCustomer();
+	}
+	// Validates that the routing weights are correctly configured
 	private void validateRoutingWeights() {
 		for (Map.Entry<RouteOrigin, Map<VisitorState, Integer>> row : routingWeights.entrySet()) {
-			long total = 0;
-			for (int weight : row.getValue().values()) {
-				total += weight;
+			long totalWeight = 0;
+			long nonStageWeight = 0;
+
+			for (Map.Entry<VisitorState, Integer> destination : row.getValue().entrySet()) {
+				int weight = destination.getValue();
+				totalWeight += weight;
+
+				if (destination.getKey() != VisitorState.STAGE) {
+					nonStageWeight += weight;
+				}
 			}
-			if (total == 0) {
-				throw new IllegalArgumentException("Total routing weight for " + row.getKey() + " must be positive");
+			if (totalWeight <= 0) {
+				throw new IllegalArgumentException("Total routing weight for origin " + row.getKey() + " must be positive.");
+			}
+			if (nonStageWeight == 0) {
+				throw new IllegalArgumentException("Routing weights for " + row.getKey() + " must include a positive nonstage destination");
 			}
 		}
 	}
 	
+		@Override
+	protected void initialization() {
+		Customer.resetForNewRun();
+		stage.reset();
+		stageRequests.clear();
+
+		eventList.add(new Event(EventType.PERFORMANCE_START, firstShowStart));
+		scheduleNextArrival();	 // First arrival in the system
+	}
+
+	@Override
+	protected void runEvent(Event event) {  // B phase events
+
+		switch ((EventType)event.getType()){
+		case VISITOR_ARRIVAL:
+			Customer visitor = new Customer(); // Starts in DECISION
+			servicePoints[0].addQueue(visitor); // Entrance
+			scheduleNextArrival();
+			controller.visualiseCustomer(); // NEW
+			break;
+
+		case ENTRANCE_COMPLETE: // Entrance service completed
+			Customer admitted = finishService(servicePoints[0], event);
+			routeVisitor(admitted, RouteOrigin.ENTRANCE);
+			break;
+
+		case BAR_COMPLETE:
+			Customer fromBar = finishService(servicePoints[1], event);
+			fromBar.recordCompletedActivity();
+			routeVisitor(fromBar, RouteOrigin.BAR);
+			break;
+
+		case TOILET_COMPLETE:
+			Customer fromToilet = 	finishService(servicePoints[2], event);
+			fromToilet.recordCompletedActivity();
+			routeVisitor(fromToilet, RouteOrigin.TOILET);
+			break;
+		
+		case PERFORMANCE_START:
+			stage.startPerformance();
+			eventList.add(new Event(EventType.PERFORMANCE_END, Clock.getInstance().getTime() + showDuration));
+			break;
+
+		case PERFORMANCE_END:
+			List<Customer> departingVisitors = stage.endPerformance();
+			for (Customer departingVisitor : departingVisitors) {
+				departingVisitor.recordCompletedActivity();
+
+				Trace.out(Trace.Level.INFO, "Customer #" + 
+					departingVisitor.getId() + 
+					" left the stage at " + Clock.getInstance().getTime() +
+					" (attendance: " + departingVisitors.size() + "/" + stage.getCapacity() + ")");
+					
+				routeVisitor(departingVisitor, RouteOrigin.STAGE);
+			}
+			eventList.add(new Event(EventType.PERFORMANCE_START, Clock.getInstance().getTime() + breakDuration));
+			break;
+		}	
+	}
+
 	@Override
 	protected boolean tryAdditionalCEvents() {
 		if (stageRequests.isEmpty()) {

@@ -6,9 +6,13 @@ import org.junit.jupiter.api.Test;
 import simu.model.Customer;
 import simu.model.EventType;
 import simu.model.ServicePoint;
+import simu.model.ServiceCompletion;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
 
 class EngineTest {
 
@@ -19,6 +23,17 @@ class EngineTest {
 
         assertEquals(new RunSummary(1, 1, 1, 10.0), first);
         assertEquals(first, second);
+    }
+
+    @Test
+    void twoServersCanServeVisitorsInParallel() {
+        ParallelServiceEngine engine = new ParallelServiceEngine();
+        engine.setSimulationTime(4.0);
+        engine.setDelay(0);
+
+        engine.run();
+
+        assertEquals(List.of(3.0, 4.0), engine.completionTimes);
     }
 
     private RunSummary runScenario() {
@@ -86,11 +101,13 @@ class EngineTest {
                     arrivalsProcess.generateNext();
                 }
                 case ENTRANCE_COMPLETE -> {
-                    Customer visitor = servicePoints[0].removeQueue();
-                    servicePoints[1].addQueue(visitor);
+                    ServiceCompletion completion = (ServiceCompletion) event;
+                    servicePoints[0].completeService();
+                    servicePoints[1].addQueue(completion.getCustomer());
                 }
                 case BAR_COMPLETE -> {
-                    servicePoints[1].removeQueue();
+                    ServiceCompletion completion = (ServiceCompletion) event;
+                    servicePoints[1].completeService();
                     exits++;
                 }
                 default -> throw new IllegalStateException(
@@ -144,6 +161,49 @@ class EngineTest {
             index = 0;
         }
     }
+
+        private static class ParallelServiceEngine extends Engine {
+        private final List<Double> completionTimes = new ArrayList<>();
+
+        ParallelServiceEngine() {
+            super(new NoOpController());
+            servicePoints = new ServicePoint[] {
+                    new ServicePoint(
+                            new SequenceGenerator(2.0, 3.0),
+                            eventList,
+                            EventType.BAR_COMPLETE,
+                            2
+                    )
+            };
+        }
+
+        @Override
+        protected void initialization() {
+            Customer.resetForNewRun();
+            eventList.add(new Event(EventType.VISITOR_ARRIVAL, 1.0));
+            eventList.add(new Event(EventType.VISITOR_ARRIVAL, 1.0));
+        }
+
+        @Override
+        protected void runEvent(Event event) {
+            switch ((EventType) event.getType()) {
+                case VISITOR_ARRIVAL -> servicePoints[0].addQueue(new Customer());
+                case BAR_COMPLETE -> {
+                    if (!(event instanceof ServiceCompletion completion)) {
+                        throw new IllegalStateException("Expected a service completion event.");
+                    }
+                    servicePoints[0].completeService();
+                    completionTimes.add(Clock.getInstance().getTime());
+                }
+                default -> throw new IllegalStateException(
+                        "Unexpected event: " + event.getType());
+            }
+        }
+
+        @Override
+        protected void results() {}
+    }
+
     @Test
     void emptyEventListFinishesAtConfiguredEndTime() {
         EmptyEventEngine engine = new EmptyEventEngine();

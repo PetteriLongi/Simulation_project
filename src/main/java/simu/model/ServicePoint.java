@@ -7,20 +7,27 @@ import simu.framework.EventList;
 
 import java.util.LinkedList;
 
-// TODO:
-// Service Point functionalities & calculations (+ variables needed) and reporting to be implemented
 public class ServicePoint {
 	private LinkedList<Customer> jono = new LinkedList<Customer>(); // Data Structure used
 	private ContinuousGenerator generator;
 	private EventList eventList;
 	private EventType eventTypeScheduled;
+	private final int serverCapacity;
 	//Queuestrategy strategy; // option: ordering of the customer
-	private boolean reserved = false;
+	private int busyServers = 0; // Number of busy servers
 
-	public ServicePoint(ContinuousGenerator generator, EventList tapahtumalista, EventType tyyppi){
-		this.eventList = tapahtumalista;
+	public ServicePoint(ContinuousGenerator generator, EventList eventList, EventType eventType) {
+		this(generator, eventList, eventType, 1); // Default server capacity is 1
+	}
+	public ServicePoint(ContinuousGenerator generator, EventList eventList, EventType eventType, int serverCapacity) {
+		if (serverCapacity <= 0) {
+			throw new IllegalArgumentException("Server capacity must be greater than zero");
+		}
+
+		this.eventList = eventList;
 		this.generator = generator;
-		this.eventTypeScheduled = tyyppi;
+		this.eventTypeScheduled = eventType;
+		this.serverCapacity = serverCapacity;
 	}
 	
 	private double samplePositiveServiceTime() {
@@ -33,23 +40,33 @@ public class ServicePoint {
 		throw new IllegalStateException("Failed to generate a positive service time after 1000 attempts");
 	}
 
-	public void addQueue(Customer a){   // First customer at the queue is always on the service
+	public void addQueue(Customer a){   // adds a visitor to the queue
 		jono.add(a);
 	}
 
-	public Customer removeQueue(){		// Remove serviced customer
-		reserved = false;
-		return jono.poll();
-	}
-
-	public void beginService() {  		// Begins a new service, customer is on the queue during the service
-		reserved = true;
+	public void beginService() {  		// Begins a new service
+		if (busyServers >= serverCapacity) {
+			throw new IllegalStateException("All servers are busy.");
+		}
+		if (jono.isEmpty()) {
+			throw new IllegalStateException("No customers in the queue.");
+		}
+		
 		double serviceTime = samplePositiveServiceTime();
-		eventList.add(new Event(eventTypeScheduled, Clock.getInstance().getTime()+serviceTime));
+		Customer customer = jono.removeFirst(); // Remove the customer from the queue as they are now being served
+
+		eventList.add(new ServiceCompletion(eventTypeScheduled, Clock.getInstance().getTime() + serviceTime, customer));
+		busyServers++;
+	}
+	public void completeService() {		// Completes a service, customer is no longer on the queue
+		if (busyServers <= 0) {
+			throw new IllegalStateException("No service in progress.");
+		}
+		busyServers--;
 	}
 
-	public boolean isReserved(){
-		return reserved;
+	public boolean hasAvailableServer(){
+		return busyServers < serverCapacity;
 	}
 
 	public boolean isOnQueue(){

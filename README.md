@@ -49,7 +49,8 @@ The engine follows the course's three phases:
 - **A:** advance the simulation clock to the next event.
 - **B:** process scheduled events, such as arrivals and service completions.
 - **C:** start services or admit stage visitors when their conditions are met;
-  repeat C while an eligible action occurs.
+  start services while a station has both a waiting visitor and an available
+  server, and repeat C while an eligible action occurs.
 
 The engine resets the event list and clock for each run. The festival model also
 resets stage attendance, pending admissions, visitor IDs, and visitor averages.
@@ -65,20 +66,24 @@ See
 Edit [festival.properties](config/festival.properties) to change service-time
 distributions, routing weights, visitor activity limit, and stage capacity and
 schedule. For example, the current stage capacity is 100, with a 45-minute show
-starting at minute 15 and a 15-minute break. Routing weights are relative
-values, not percentages. The stage is a separate capacity-limited model;
-entrance, bar, and toilet each currently have one queue and one service server
+starting at minute 15 and a 15-minute break. Set
+`service.entrance.servers`, `service.bar.servers`, and
+`service.toilet.servers` for the default number of parallel servers at each
+station. These defaults appear in the JavaFX inputs and can be changed before
+starting a run; each station has one shared waiting queue. Server counts must
+be positive integers. Routing weights are relative values, not percentages.
+The stage is a separate capacity-limited model
 ([ServicePoint](src/main/java/simu/model/ServicePoint.java)).
 
 [EngineTest](src/test/java/simu/framework/EngineTest.java) checks a deterministic
 arrival-to-exit scenario twice, checks reset behavior and that an arrival after
-closing is ignored, and checks that an empty event list ends cleanly. Run it
-from VS Code's Testing view using the Java Test Runner (JUnit 5). The JUnit
-dependency is declared in [pom.xml](pom.xml); using Maven from the command line
-is optional.
+closing is ignored, checks that an empty event list ends cleanly, and verifies
+that two servers can serve visitors in parallel. Service-completion events
+carry the visitor whose service finished. Run the tests from VS Code's Testing
+view using the Java Test Runner (JUnit 5). The JUnit dependency is declared in
+[pom.xml](pom.xml).
 
-The visualization currently counts arrivals; it does not animate movement
-between stations. The console logs arrivals, stage entry/exit, and completed
+The console logs arrivals, stage entry/exit, and completed
 visitor times and average stay ([Customer](src/main/java/simu/model/Customer.java),
 [MyEngine](src/main/java/simu/model/MyEngine.java)). Service-point performance
 statistics and final aggregate results are not implemented yet.

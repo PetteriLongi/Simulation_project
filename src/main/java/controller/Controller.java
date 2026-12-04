@@ -36,8 +36,29 @@ public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 			if (delay < 0 || delay > MAX_DELAY_MILLIS) {
 				throw new IllegalArgumentException("Delay must be between 0 and 5000 milliseconds.");
 			}
-			
-			engine = new MyEngine(this, config, duration, expectedVisitors); // NEW
+
+			int entranceServers;
+			int barServers;
+			int toiletServers;
+			try {
+				entranceServers = ui.getEntranceServers();
+				barServers = ui.getBarServers();
+				toiletServers = ui.getToiletServers();
+			} catch (NumberFormatException e) {
+				throw new IllegalArgumentException("Server counts must be valid integers.");
+			}
+			if (entranceServers <= 0) { 
+				throw new IllegalArgumentException("Entrance servers must be a positive integer.");
+			}
+			if (barServers <= 0) {
+				throw new IllegalArgumentException("Bar servers must be a positive integer.");
+			}
+			if (toiletServers <= 0) {
+				throw new IllegalArgumentException("Toilet servers must be a positive integer.");
+			}
+
+			engine = new MyEngine(this, config, duration, expectedVisitors, entranceServers, barServers, toiletServers); // NEW
+
 			engine.setSimulationTime(duration);
 			engine.setDelay(delay);
 			ui.getVisualisation().clearDisplay();

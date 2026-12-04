@@ -67,7 +67,7 @@ public abstract class Engine extends Thread implements IEngine {  // NEW DEFINIT
 		do {
 			eventExecuted = false;
 			for (ServicePoint point: servicePoints){
-				if (!point.isReserved() && point.isOnQueue()){
+				if (point.hasAvailableServer() && point.isOnQueue()){
 					point.beginService();
 					eventExecuted = true;
 				}

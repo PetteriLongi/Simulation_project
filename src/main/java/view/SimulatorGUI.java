@@ -15,6 +15,9 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.text.*;
 
+import java.io.IOException;
+import simu.model.FestivalConfig;
+
 public class SimulatorGUI extends Application implements ISimulatorUI {
 	private static final String DECIMAL_INPUT = "\\d*(\\.\\d*)?";
 	private static final String INTEGER_INPUT = "\\d*";
@@ -26,12 +29,18 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	private TextField time;
 	private TextField delay;
 	private TextField expectedVisitors;
+	private TextField entranceServers;
+	private TextField barServers;
+	private TextField toiletServers;
 
 	private Label results;
 	private Label timeLabel;
 	private Label delayLabel;
 	private Label resultLabel;
 	private Label expectedVisitorsLabel;
+	private Label entranceServersLabel;
+	private Label barServersLabel;
+	private Label toiletServersLabel;
 	
 	private Button startButton;
 	private Button slowButton;
@@ -48,6 +57,19 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 	@Override
 	public void start(Stage primaryStage) {
+		int entranceServerDefault;
+		int barServerDefault;
+		int toiletServerDefault;
+		try {
+			FestivalConfig config = FestivalConfig.load();
+			entranceServerDefault = config.getPositiveInt("service.entrance.servers");
+			barServerDefault = config.getPositiveInt("service.bar.servers");
+			toiletServerDefault = config.getPositiveInt("service.toilet.servers");
+		} catch (IOException | IllegalArgumentException e) {
+			showError(e.getMessage());
+			return;
+		}
+		
 		// UI creation
 		try {
 			primaryStage.setOnCloseRequest(t -> {
@@ -97,7 +119,22 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	        expectedVisitors.setPrefWidth(150);
 	        expectedVisitors.setTextFormatter(new TextFormatter<String>(change ->
 				change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
-	                	        
+	                	    
+			entranceServersLabel = new Label("Entrance servers:");
+			entranceServers = new TextField(Integer.toString(entranceServerDefault));
+			entranceServers.setTextFormatter(new TextFormatter<String>(change ->
+				change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
+
+			barServersLabel = new Label("Bar servers:");
+			barServers = new TextField(Integer.toString(barServerDefault));
+			barServers.setTextFormatter(new TextFormatter<String>(change ->
+				change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
+				
+			toiletServersLabel = new Label("Toilet servers:");
+			toiletServers = new TextField(Integer.toString(toiletServerDefault));
+			toiletServers.setTextFormatter(new TextFormatter<String>(change ->
+				change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
+
 	        resultLabel = new Label("Total time:");
 			resultLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
 	        results = new Label();
@@ -122,12 +159,21 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	        grid.add(delayLabel, 0, 2);
 	        grid.add(delay, 1, 2);
 
-	        grid.add(resultLabel, 0, 3);
-	        grid.add(results, 1, 3);
+	        grid.add(entranceServersLabel, 0, 3);
+	        grid.add(entranceServers, 1, 3);
 
-	        grid.add(startButton,0, 4);
-	        grid.add(speedUpButton, 0, 5);
-	        grid.add(slowButton, 1, 5);
+	        grid.add(barServersLabel, 0, 4);
+	        grid.add(barServers, 1, 4);
+
+	        grid.add(toiletServersLabel, 0, 5);
+	        grid.add(toiletServers, 1, 5);
+
+	        grid.add(resultLabel, 0, 6);
+	        grid.add(results, 1, 6);
+
+	        grid.add(startButton,0, 7);
+	        grid.add(speedUpButton, 0, 8);
+	        grid.add(slowButton, 1, 8);
 	        
 	        display = new Visualisation2(400,200);
 			//display = new Visualisation2(400,200);
@@ -189,6 +235,21 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		} catch (NumberFormatException exception) {
 			throw new IllegalArgumentException("Enter a valid whole number of expected visitors.");
 		}
+	}
+
+	@Override 
+	public int getEntranceServers() {
+		return Integer.parseInt(entranceServers.getText().trim());
+	}
+
+	@Override 
+	public int getBarServers() {
+		return Integer.parseInt(barServers.getText().trim());
+	}
+
+	@Override 
+	public int getToiletServers() {
+		return Integer.parseInt(toiletServers.getText().trim());
 	}
 
 	/* JavaFX-application (UI) start-up */
