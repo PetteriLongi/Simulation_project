@@ -8,19 +8,16 @@ import simu.framework.Clock;
 import simu.framework.Engine;
 import simu.framework.Event;
 import simu.framework.Trace;
-import java.util.Map;
-import eduni.distributions.Uniform;
 import java.util.List;
 import java.util.ArrayList;
 
 public class MyEngine extends Engine {
 
 	private ArrivalProcess arrivalProcess;
-	private final Uniform uniformGenerator = new Uniform(0.0, 1.0);
 	private final int maxActivities;
-	private final Map<RouteOrigin, Map<VisitorState, Integer>> routingWeights;
 	private final Stage stage;
 	private final double firstShowStart;
+	private final VisitorRouter visitorRouter;
 	private double showDuration;
 	private double breakDuration;
 
@@ -29,39 +26,12 @@ public class MyEngine extends Engine {
 
 	public MyEngine(IControllerMtoV controller, FestivalConfig config, double duration, int expectedVisitors, int entranceServers, int barServers, int toiletServers){ // NEW
 		super(controller); // NEW
+		visitorRouter = new VisitorRouter(config);
 		maxActivities = config.getPositiveInt("visitor.maxActivities");
 		stage = new Stage(config.getPositiveInt("stage.capacity"));
 		firstShowStart = config.getPositiveDouble("stage.firstShowStart");
 		showDuration = config.getPositiveDouble("stage.showDuration");
 		breakDuration = config.getPositiveDouble("stage.breakDuration");
-
-		routingWeights = Map.of(
-			RouteOrigin.ENTRANCE, Map.of(
-				VisitorState.BAR, config.getNonNegativeInt("routing.entrance.bar"),
-				VisitorState.TOILET, config.getNonNegativeInt("routing.entrance.toilet"),
-				VisitorState.EXITED, config.getNonNegativeInt("routing.entrance.exited"),
-				VisitorState.STAGE, config.getNonNegativeInt("routing.entrance.stage")
-			),
-			RouteOrigin.BAR, Map.of(
-				VisitorState.BAR, config.getNonNegativeInt("routing.bar.bar"),
-				VisitorState.TOILET, config.getNonNegativeInt("routing.bar.toilet"),
-				VisitorState.EXITED, config.getNonNegativeInt("routing.bar.exited"),
-				VisitorState.STAGE, config.getNonNegativeInt("routing.bar.stage")
-			),
-			RouteOrigin.TOILET, Map.of(
-				VisitorState.BAR, config.getNonNegativeInt("routing.toilet.bar"),
-				VisitorState.TOILET, config.getNonNegativeInt("routing.toilet.toilet"),
-				VisitorState.EXITED, config.getNonNegativeInt("routing.toilet.exited"),
-				VisitorState.STAGE, config.getNonNegativeInt("routing.toilet.stage")
-			),
-			RouteOrigin.STAGE, Map.of(
-				VisitorState.BAR, config.getNonNegativeInt("routing.stage.bar"),
-				VisitorState.TOILET, config.getNonNegativeInt("routing.stage.toilet"),
-				VisitorState.EXITED, config.getNonNegativeInt("routing.stage.exited"),
-				VisitorState.STAGE, config.getNonNegativeInt("routing.stage.stage")
-			)
-		);
-		validateRoutingWeights();
 
 		long arrivalSeed = config.getLong("arrival.seed");
 
@@ -94,7 +64,7 @@ public class MyEngine extends Engine {
 			finishVisit(visitor);
 			return;
 		}
-		VisitorState destination = chooseDestination(origin, allowStage);
+		VisitorState destination = visitorRouter.chooseDestination(origin, allowStage);
 		if (destination == VisitorState.STAGE) {
 			stageRequests.add(new StageRequest(visitor, origin));
 			return;
@@ -122,52 +92,6 @@ public class MyEngine extends Engine {
 		visitor.setRemovalTime(Clock.getInstance().getTime());
 		visitor.reportResults();
 	}
-
-	// Chooses a destination based on the routing weights for the given origin and whether stage visits are allowed
-	private VisitorState chooseDestination(RouteOrigin origin, boolean allowStage) {
-		Map<VisitorState, Integer> weights = routingWeights.get(origin);
-
-		if (weights == null || weights.isEmpty()) {
-			throw new IllegalArgumentException("No routing weights defined for origin: " + origin);
-		}
-		long totalWeight = 0;
-		for (Map.Entry<VisitorState, Integer> entry : weights.entrySet()) {
-			if (!allowStage && entry.getKey() == VisitorState.STAGE) {
-				continue;
-			}
-			int weight = entry.getValue();
-			if (weight < 0) {
-				throw new IllegalArgumentException("Negative weight found for origin: " + origin + ", destination: " + entry.getKey());
-			}
-			totalWeight += weight;
-		}
-		if (totalWeight <= 0) {
-			throw new IllegalArgumentException("Total weight must be positive for origin: " + origin);
-		}
-
-		double ticket = uniformGenerator.sample() * totalWeight;
-		VisitorState lastPositiveDestination = null;
-		
-		for (Map.Entry<VisitorState, Integer> entry : weights.entrySet()) {
-			if (!allowStage && entry.getKey() == VisitorState.STAGE) {
-				continue;
-			}
-			int weight = entry.getValue();
-			if (weight == 0) {
-				continue;
-			}
-			lastPositiveDestination = entry.getKey();
-			ticket -= weight;
-			if (ticket < 0) {
-				return entry.getKey();
-			}
-		}
-
-		if (lastPositiveDestination == null) {
-			throw new IllegalStateException("No valid destination found for origin: " + origin);
-		}
-		return lastPositiveDestination;
-	}
 	// Completes the service for a given service point and event, returning the customer associated with the service completion
 	private Customer finishService(ServicePoint servicePoint, Event event) {
 		if (!(event instanceof ServiceCompletion completion)) {
@@ -176,28 +100,6 @@ public class MyEngine extends Engine {
 		Customer customer = completion.getCustomer();
 		servicePoint.completeService(customer);
 		return customer;
-	}
-	// Validates that the routing weights are correctly configured
-	private void validateRoutingWeights() {
-		for (Map.Entry<RouteOrigin, Map<VisitorState, Integer>> row : routingWeights.entrySet()) {
-			long totalWeight = 0;
-			long nonStageWeight = 0;
-
-			for (Map.Entry<VisitorState, Integer> destination : row.getValue().entrySet()) {
-				int weight = destination.getValue();
-				totalWeight += weight;
-
-				if (destination.getKey() != VisitorState.STAGE) {
-					nonStageWeight += weight;
-				}
-			}
-			if (totalWeight <= 0) {
-				throw new IllegalArgumentException("Total routing weight for origin " + row.getKey() + " must be positive.");
-			}
-			if (nonStageWeight == 0) {
-				throw new IllegalArgumentException("Routing weights for " + row.getKey() + " must include a positive nonstage destination");
-			}
-		}
 	}
 	
 		@Override
