@@ -197,6 +197,7 @@ public class MyEngine extends Engine {
 
 		// NEW GUI
 		controller.showEndTime(Clock.getInstance().getTime());
+		double totalTime = Clock.getInstance().getTime();
 
 		String[] names = {"Entrance", "Bar", "Toilet"};
 		for (int i = 0; i < servicePoints.length; i++) {
@@ -213,7 +214,12 @@ public class MyEngine extends Engine {
 				double avgWait = point.getTotalQueueTime() / served;
 				System.out.printf("%s: %d arrived, %d served, average time %.1f min (of which waiting %.1f min)%n",
 						label, point.getArrivalCount(), served, avgTime, avgWait);
+				System.out.printf("   utilization %.2f, average queue length %.1f, max queue length %d%n",
+						point.getUtilization(totalTime), point.getAverageQueueLength(totalTime), point.getMaxQueueLength());
 			}
 		}
+
+		System.out.println("Stage: " + stage.getAdmittedCount() + " admitted, " + stage.getReroutedCount() + " rerouted");
+		System.out.println("Attendance per performance: " + stage.getAttendancePerPerformance());
 	}
 }

@@ -6,7 +6,10 @@ import java.util.List;
 public class Stage {
     private final int capacity;
     private final List<Customer> attendees = new ArrayList<>();
+    private final List<Integer> attendancePerPerformance = new ArrayList<>();
     private boolean performanceActive;
+    private int admittedCount;
+    private int reroutedCount;
 
     public Stage(int capacity) {
         if (capacity <= 0) {
@@ -26,6 +29,7 @@ public class Stage {
         }
 
         performanceActive = false;
+        attendancePerPerformance.add(attendees.size());
         List<Customer> departingVisitors = new ArrayList<>(attendees);
         attendees.clear();
         return departingVisitors;
@@ -33,10 +37,12 @@ public class Stage {
 
     public boolean admit(Customer visitor) {
         if (!performanceActive || attendees.size() >= capacity) {
+            reroutedCount++;
             return false;
         }
 
         attendees.add(visitor);
+        admittedCount++;
         visitor.setState(VisitorState.STAGE);
         return true;
     }
@@ -53,8 +59,23 @@ public class Stage {
         return capacity;
     }
 
+    public int getAdmittedCount() {
+        return admittedCount;
+    }
+
+    public int getReroutedCount() {
+        return reroutedCount;
+    }
+
+    public List<Integer> getAttendancePerPerformance() {
+        return attendancePerPerformance;
+    }
+
     public void reset() {
         attendees.clear();
+        attendancePerPerformance.clear();
         performanceActive = false;
+        admittedCount = 0;
+        reroutedCount = 0;
     }
 }

@@ -19,6 +19,7 @@ public class ServicePoint {
 	private double busyTime;
 	private int servedCount;
 	private int arrivalCount;
+	private int maxQueueLength;
 
 	public ServicePoint(ContinuousGenerator generator, EventList eventList, EventType eventType){
 		this(generator, eventList, eventType, 1);
@@ -49,6 +50,9 @@ public class ServicePoint {
 		customer.setQueueJoinTime(Clock.getInstance().getTime());
 		queue.add(customer);
 		arrivalCount++;
+				if (queue.size() > maxQueueLength) {
+			maxQueueLength = queue.size();
+		}
 	}
 
 	public void beginService() {
@@ -107,5 +111,14 @@ public class ServicePoint {
 	}
 	public double getBusyTime() {
 		return busyTime;
+	}
+		public int getMaxQueueLength() {
+		return maxQueueLength;
+	}
+	public double getUtilization(double totalTime) {
+		return busyTime / (serverCount * totalTime);
+	}
+	public double getAverageQueueLength(double totalTime) {
+		return totalResponseTime / totalTime;
 	}
 }
