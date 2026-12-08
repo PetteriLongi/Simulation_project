@@ -45,6 +45,17 @@ public class Customer {
 		sum = 0;
 		completedCustomerCount = 0;
 	}
+
+	/** Returns the number of visitors who completed their visit. */
+	public static int getCompletedCustomerCount() {
+		return completedCustomerCount;
+	}
+
+	/** Returns the average time spent in festival for completed visitors. */
+	public static double getAverageFestivalTime() {
+		return completedCustomerCount > 0 ? sum / completedCustomerCount : 0;
+	}
+
 	public int getId() {
 		return id;
 	}

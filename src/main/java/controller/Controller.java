@@ -129,4 +129,8 @@ public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 		}
 	}
 
+	@Override
+	public void showSimulationResults(simu.model.SimulationResults results) {
+		Platform.runLater(() -> ui.showSimulationResults(results));
+	}
 }

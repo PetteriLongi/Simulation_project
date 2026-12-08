@@ -1,5 +1,7 @@
 package view;
 
+import simu.model.SimulationResults;
+
 public interface ISimulatorUI {
 	// The Controller needs input which is passed to the Engine
 	public double getTime();
@@ -18,4 +20,7 @@ public interface ISimulatorUI {
 	public IVisualisation getVisualisation();
 
 	void showError(String message);
+
+	// Final results
+	void showSimulationResults(SimulationResults results);
 }

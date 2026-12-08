@@ -276,6 +276,62 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		toiletServers.setDisable(running);
 	}
 
+	@Override
+	public void showSimulationResults(simu.model.SimulationResults results) {
+		Alert alert = new Alert(Alert.AlertType.INFORMATION);
+		alert.setTitle("Simulation Results");
+		alert.setHeaderText("Festival Simulation Completed");
+		
+		// Build detailed content
+		StringBuilder sb = new StringBuilder();
+		sb.append(String.format("Simulation Time: %.2f min%n", results.simulationEndTime()));
+		sb.append(String.format("Total Visitors: %d%n", results.totalVisitors()));
+		sb.append(String.format("Avg Time in Festival: %.2f min%n%n", results.avgVisitorTimeInFestival()));
+		
+		// Bottleneck
+		sb.append("=== BOTTLENECK ===\n");
+		sb.append(results.bottleneckServicePoint()).append("\n\n");
+		
+		// Service Points
+		sb.append("=== SERVICE POINTS ===\n");
+		for (var sp : results.servicePoints()) {
+			sb.append(String.format("%s:%n", sp.name()));
+			sb.append(String.format("  Arrivals: %d | Served: %d%n", sp.arrivals(), sp.served()));
+			sb.append(String.format("  Utilization: %.2f | Throughput: %.2f/min%n", sp.utilization(), sp.throughput()));
+			sb.append(String.format("  Avg Wait (Wq): %.2f min | Avg Response (Ws): %.2f min%n", sp.avgWaitTime(), sp.avgResponseTime()));
+			sb.append(String.format("  Avg Queue Len (Nq): %.2f | Avg System Len (Ns): %.2f | Max Queue: %d%n%n",
+					sp.avgQueueLength(), sp.avgSystemLength(), sp.maxQueueLength()));
+		}
+		
+		// Stage
+		var stage = results.stage();
+		sb.append("=== STAGE ===\n");
+		sb.append(String.format("Admitted: %d | Rejected: %d%n", stage.totalAdmitted(), stage.totalRejected()));
+		sb.append(String.format("Peak Attendance: %d / %d%n", stage.peakAttendance(), stage.capacity()));
+		sb.append("Attendance per performance: ").append(stage.attendancePerPerformance()).append("\n");
+		sb.append("Rejected per performance: ").append(stage.rejectedPerPerformance()).append("\n\n");
+		
+		// Bar Inventory
+		var bar = results.barInventory();
+		sb.append("=== BAR INVENTORY ===\n");
+		sb.append(String.format("Initial Stock: %d%n", bar.initialStock()));
+		sb.append(String.format("Total Sold: %d%n", bar.totalSold()));
+		sb.append(String.format("Remaining Stock: %d%n", bar.remainingStock()));
+		sb.append(String.format("Replenishments: %d (threshold: %d, amount: %d)%n", 
+				bar.replenishmentCount(), bar.replenishmentThreshold(), bar.replenishmentAmount()));
+		
+		// Create a scrollable text area
+		TextArea textArea = new TextArea(sb.toString());
+		textArea.setEditable(false);
+		textArea.setWrapText(true);
+		textArea.setFont(javafx.scene.text.Font.font("Monospaced", 12));
+		textArea.setPrefSize(600, 500);
+		
+		alert.getDialogPane().setContent(textArea);
+		alert.getDialogPane().setPrefSize(650, 550);
+		alert.showAndWait();
+	}
+
 	/* JavaFX-application (UI) start-up */
 	public static void main(String[] args) {
 		launch(args);
