@@ -16,4 +16,7 @@ public interface ISimulatorUI {
 	public IVisualisation getVisualisation();
 
 	void showError(String message);
+
+	// Simulation lifecycle
+	void setSimulationRunning(boolean running);
 }

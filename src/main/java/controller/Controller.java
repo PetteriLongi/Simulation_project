@@ -62,7 +62,17 @@ public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 			engine.setSimulationTime(duration);
 			engine.setDelay(delay);
 			ui.getVisualisation().clearDisplay();
-			((Thread) engine).start();
+			ui.setSimulationRunning(true);
+
+			// Run engine in a wrapper thread to re-enable UI when finished
+			Thread simThread = new Thread(() -> {
+				try {
+					engine.run();
+				} finally {
+					Platform.runLater(() -> ui.setSimulationRunning(false));
+				}
+			});
+			simThread.start();
 			return true;
 		} catch (IOException | IllegalArgumentException e) {
 			ui.showError(e.getMessage());

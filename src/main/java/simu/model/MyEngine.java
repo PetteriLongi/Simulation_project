@@ -107,6 +107,9 @@ public class MyEngine extends Engine {
 		Customer.resetForNewRun();
 		stage.reset();
 		stageRequests.clear();
+		for (ServicePoint point : servicePoints) {
+			point.reset();
+		}
 
 		eventList.add(new Event(EventType.PERFORMANCE_START, firstShowStart));
 		scheduleNextArrival();	 // First arrival in the system
@@ -191,11 +194,6 @@ public class MyEngine extends Engine {
 
 	@Override
 	protected void results() {
-		// OLD text UI
-		//System.out.println("Simulation ended at " + Clock.getInstance().getClock());
-		//System.out.println("Results ... are currently missing");
-
-		// NEW GUI
 		controller.showEndTime(Clock.getInstance().getTime());
 		double totalTime = Clock.getInstance().getTime();
 
@@ -210,12 +208,18 @@ public class MyEngine extends Engine {
 			if (served == 0) {
 				System.out.println(label + ": no visitors served");
 			} else {
-				double avgTime = point.getTotalResponseTime() / served; // R = W / C
-				double avgWait = point.getTotalQueueTime() / served;
-				System.out.printf("%s: %d arrived, %d served, average time %.1f min (of which waiting %.1f min)%n",
-						label, point.getArrivalCount(), served, avgTime, avgWait);
-				System.out.printf("   utilization %.2f, average queue length %.1f, max queue length %d%n",
-						point.getUtilization(totalTime), point.getAverageQueueLength(totalTime), point.getMaxQueueLength());
+				double avgWait = point.getAverageWaitTime();        // Wq
+				double avgResponse = point.getAverageResponseTime(); // Ws
+				double avgQueueLen = point.getAverageQueueLength(totalTime);     // Nq
+				double avgSystemLen = point.getAverageSystemLength(totalTime);   // Ns
+				double utilization = point.getUtilization(totalTime);
+				double throughput = point.getThroughput(totalTime);
+
+				System.out.printf("%s: %d arrived, %d served%n", label, point.getArrivalCount(), served);
+				System.out.printf("   Utilization: %.2f | Throughput: %.2f /min%n", utilization, throughput);
+				System.out.printf("   Avg Wait (Wq): %.2f min | Avg Response (Ws): %.2f min%n", avgWait, avgResponse);
+				System.out.printf("   Avg Queue Len (Nq): %.2f | Avg System Len (Ns): %.2f | Max Queue: %d%n",
+						avgQueueLen, avgSystemLen, point.getMaxQueueLength());
 			}
 		}
 
