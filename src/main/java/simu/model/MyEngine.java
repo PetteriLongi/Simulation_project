@@ -3,6 +3,7 @@ package simu.model;
 import controller.IControllerMtoV;
 import eduni.distributions.Negexp;
 import eduni.distributions.Normal;
+import eduni.distributions.Uniform;
 import simu.framework.ArrivalProcess;
 import simu.framework.Clock;
 import simu.framework.Engine;
@@ -14,12 +15,13 @@ import java.util.ArrayList;
 public class MyEngine extends Engine {
 
 	private ArrivalProcess arrivalProcess;
+	private final Uniform uniformGenerator = new Uniform(0.0, 1.0);
 	private final int maxActivities;
 	private final Stage stage;
-	private final double firstShowStart;
 	private final VisitorRouter visitorRouter;
-	private double showDuration;
-	private double breakDuration;
+	private final BarInventory barInventory;
+	private final Entrance entrance;
+	private int exitedCount;
 
 	private record StageRequest(Customer visitor, RouteOrigin origin) {}
 	private final List<StageRequest> stageRequests = new ArrayList<>();
@@ -27,11 +29,10 @@ public class MyEngine extends Engine {
 	public MyEngine(IControllerMtoV controller, FestivalConfig config, double duration, int expectedVisitors, int entranceServers, int barServers, int toiletServers){ // NEW
 		super(controller); // NEW
 		visitorRouter = new VisitorRouter(config);
+		barInventory = BarInventory.fromConfig(config, uniformGenerator::sample);
 		maxActivities = config.getPositiveInt("visitor.maxActivities");
-		stage = new Stage(config.getPositiveInt("stage.capacity"));
-		firstShowStart = config.getPositiveDouble("stage.firstShowStart");
-		showDuration = config.getPositiveDouble("stage.showDuration");
-		breakDuration = config.getPositiveDouble("stage.breakDuration");
+		stage = Stage.fromConfig(config, duration);
+		entrance = Entrance.fromConfig(config);
 
 		long arrivalSeed = config.getLong("arrival.seed");
 
@@ -42,8 +43,16 @@ public class MyEngine extends Engine {
 		servicePoints = new ServicePoint[3];
 	
 		servicePoints[0]=new ServicePoint(new Normal(config.getPositiveDouble("service.entrance.mean"), config.getPositiveDouble("service.entrance.variance")), eventList, EventType.ENTRANCE_COMPLETE, entranceServers);
+		servicePoints[0].setStartAllowed(() -> entrance.hasRoom(insideFestival()));
 		servicePoints[1]=new ServicePoint(new Normal(config.getPositiveDouble("service.bar.mean"), config.getPositiveDouble("service.bar.variance")), eventList, EventType.BAR_COMPLETE, barServers);
 		servicePoints[2]=new ServicePoint(new Normal(config.getPositiveDouble("service.toilet.mean"), config.getPositiveDouble("service.toilet.variance")), eventList, EventType.TOILET_COMPLETE, toiletServers);
+	}
+
+	// First arrival comes after the gate opens
+	private void scheduleFirstArrival() {
+		if (arrivalProcess != null) {
+			arrivalProcess.generateNext(entrance.getOpens());
+		}
 	}
 
 	// Schedules the next visitor arrival if the arrival process is defined
@@ -52,6 +61,21 @@ public class MyEngine extends Engine {
 			arrivalProcess.generateNext();
 		}
 	}
+
+	// visitor inside the festival: being served
+	private int insideFestival() {
+		return servicePoints[0].getBusyServers() + entrance.getAdmitted() - exitedCount;
+	}
+
+	private void arriveAtEntrance() {
+		if (entrance.arrive(Clock.getInstance().getTime(), servicePoints[0].getQueueLength())) {
+			servicePoints[0].addQueue(new Customer());
+		} else {
+			Trace.out(Trace.Level.INFO, "A visitor was turned away at the gate at "
+					+ Clock.getInstance().getTime());
+		}
+	}
+
 	// Routes a visitor to the next destination based on the origin and whether stage visits are allowed
 	private void routeVisitor(Customer visitor, RouteOrigin origin) {
 		routeVisitor(visitor, origin, stage.isPerformanceActive());
@@ -74,6 +98,7 @@ public class MyEngine extends Engine {
 
 		switch (destination) {
 			case BAR:
+				visitor.setWantedProduct(barInventory.chooseProduct());
 				servicePoints[1].addQueue(visitor);
 				break;
 			case TOILET:
@@ -90,6 +115,7 @@ public class MyEngine extends Engine {
 	private void finishVisit(Customer visitor) {
 		visitor.setState(VisitorState.EXITED);
 		visitor.setRemovalTime(Clock.getInstance().getTime());
+		exitedCount++;
 		visitor.reportResults();
 	}
 	// Completes the service for a given service point and event, returning the customer associated with the service completion
@@ -101,18 +127,109 @@ public class MyEngine extends Engine {
 		servicePoint.completeService(customer);
 		return customer;
 	}
+
+	private void sellDrink(Customer visitor) {
+		BarProduct wanted = visitor.getWantedProduct();
+		BarProduct sold = barInventory.serve(wanted, Clock.getInstance().getTime());
+
+		if (sold == null) {
+			Trace.out(Trace.Level.INFO, "Customer #" + visitor.getId() + " wanted " + wanted.getName() +
+				" but it is out of stock, no sale");
+			return;
+		}
+		if (sold != wanted) {
+			Trace.out(Trace.Level.INFO, "Customer #" + visitor.getId() + " wanted " + wanted.getName() +
+				" but took " + sold.getName() + " instead");
+		}
+		orderIfLow(sold);
+	}
+
+	private void orderIfLow(BarProduct product) {
+		if (barInventory.needsOrder(product)) {
+			barInventory.makeOrder(product);
+			double arrival = Clock.getInstance().getTime() + barInventory.getDeliveryTime();
+			eventList.add(new RestockEvent(EventType.BAR_RESTOCK, arrival, product));
+			Trace.out(Trace.Level.INFO, "Bar ordered " + product.getName() + ", delivery at " + arrival);
+		}
+	}
+
+	public BarInventory getBarInventory() {
+		return barInventory;
+	}
+
+	public Entrance getEntrance() {
+		return entrance;
+	}
+
+	private void publishSnapshot() {
+		List<SimulationSnapshot.VisitorDot> dots = new ArrayList<>();
+		addDots(dots, servicePoints[0], SimulationSnapshot.Zone.ENTRANCE);
+		addDots(dots, servicePoints[1], SimulationSnapshot.Zone.BAR);
+		addDots(dots, servicePoints[2], SimulationSnapshot.Zone.TOILET);
+		for (Customer visitor : stage.getAttendees()) {
+			dots.add(new SimulationSnapshot.VisitorDot(visitor.getId(), SimulationSnapshot.Zone.STAGE, false));
+		}
+
+		int[] capacity = {servicePoints[0].getServerCount(), servicePoints[1].getServerCount(),
+				servicePoints[2].getServerCount(), stage.getCapacity()};
+		double now = Clock.getInstance().getTime();
+
+		String showName = "";
+		double showMinutes = 0;
+		Show currentShow = stage.getCurrentShow();
+		if (currentShow != null) {
+			showName = currentShow.getName();
+			showMinutes = currentShow.getEnd() - now;
+		} else {
+			Show nextShow = stage.getNextShow(now);
+			if (nextShow != null) {
+				showName = nextShow.getName();
+				showMinutes = nextShow.getStart() - now;
+			}
+		}
+
+		controller.updateView(new SimulationSnapshot(now, entrance.getArrived(), entrance.getTurnedAway(),
+				exitedCount, dots, capacity, entrance.isOpen(now), insideFestival(),
+				entrance.getFestivalCapacity(), stage.isPerformanceActive(), showName, showMinutes,
+				barInventory.getInfo(now), barInventory.summary()));
+	}
+
+	private void addDots(List<SimulationSnapshot.VisitorDot> dots, ServicePoint point, SimulationSnapshot.Zone zone) {
+		for (Customer visitor : point.getServingCustomers()) {
+			dots.add(new SimulationSnapshot.VisitorDot(visitor.getId(), zone, false));
+		}
+		for (Customer visitor : point.getQueuedCustomers()) {
+			dots.add(new SimulationSnapshot.VisitorDot(visitor.getId(), zone, true));
+		}
+	}
+
+	@Override
+	protected void afterStep() {
+		entrance.updatePeaks(servicePoints[0].getQueueLength(), insideFestival());
+		publishSnapshot();
+	}
 	
 		@Override
 	protected void initialization() {
 		Customer.resetForNewRun();
-		stage.reset();
-		stageRequests.clear();
 		for (ServicePoint point : servicePoints) {
 			point.reset();
 		}
+		stage.reset();
+		stageRequests.clear();
+		entrance.reset();
+		exitedCount = 0;
 
-		eventList.add(new Event(EventType.PERFORMANCE_START, firstShowStart));
-		scheduleNextArrival();	 // First arrival in the system
+		for (BarProduct product : barInventory.getProducts()) {
+			orderIfLow(product);
+		}
+
+		for (Show show : stage.getShows()) {
+			eventList.add(new ShowEvent(EventType.PERFORMANCE_START, show.getStart(), show));
+			eventList.add(new ShowEvent(EventType.PERFORMANCE_END, show.getEnd(), show));
+		}
+		scheduleFirstArrival();
+		publishSnapshot();
 	}
 
 	@Override
@@ -120,19 +237,19 @@ public class MyEngine extends Engine {
 
 		switch ((EventType)event.getType()){
 		case VISITOR_ARRIVAL:
-			Customer visitor = new Customer(); // Starts in DECISION
-			servicePoints[0].addQueue(visitor); // Entrance
+			arriveAtEntrance();
 			scheduleNextArrival();
-			controller.visualiseCustomer(); // NEW
 			break;
 
 		case ENTRANCE_COMPLETE: // Entrance service completed
 			Customer admitted = finishService(servicePoints[0], event);
+			entrance.admit();
 			routeVisitor(admitted, RouteOrigin.ENTRANCE);
 			break;
 
 		case BAR_COMPLETE:
 			Customer fromBar = finishService(servicePoints[1], event);
+			sellDrink(fromBar);
 			fromBar.recordCompletedActivity();
 			routeVisitor(fromBar, RouteOrigin.BAR);
 			break;
@@ -142,13 +259,22 @@ public class MyEngine extends Engine {
 			fromToilet.recordCompletedActivity();
 			routeVisitor(fromToilet, RouteOrigin.TOILET);
 			break;
+
+		case BAR_RESTOCK:
+			BarProduct delivered = ((RestockEvent) event).getProduct();
+			barInventory.deliver(delivered, Clock.getInstance().getTime());
+			Trace.out(Trace.Level.INFO, "Bar got a delivery of " + delivered.getName() +
+				" (stock: " + delivered.getStock() + ")");
+			break;
 		
 		case PERFORMANCE_START:
-			stage.startPerformance();
-			eventList.add(new Event(EventType.PERFORMANCE_END, Clock.getInstance().getTime() + showDuration));
+			Show starting = ((ShowEvent) event).getShow();
+			stage.startPerformance(starting);
+			Trace.out(Trace.Level.INFO, "Show " + starting.getName() + " started at " + Clock.getInstance().getTime());
 			break;
 
 		case PERFORMANCE_END:
+			Show ending = stage.getCurrentShow();
 			List<Customer> departingVisitors = stage.endPerformance();
 			for (Customer departingVisitor : departingVisitors) {
 				departingVisitor.recordCompletedActivity();
@@ -160,7 +286,7 @@ public class MyEngine extends Engine {
 					
 				routeVisitor(departingVisitor, RouteOrigin.STAGE);
 			}
-			eventList.add(new Event(EventType.PERFORMANCE_START, Clock.getInstance().getTime() + breakDuration));
+			Trace.out(Trace.Level.INFO, "Show " + ending.getName() + " ended at " + Clock.getInstance().getTime());
 			break;
 		}	
 	}
@@ -175,7 +301,7 @@ public class MyEngine extends Engine {
 		for (StageRequest request : requests) {
 			Customer visitor = request.visitor();
 
-			if (stage.admit(visitor)) {
+			if (stage.admit(visitor, Clock.getInstance().getTime())) {
 				Trace.out(Trace.Level.INFO, "Customer #" + 
 					visitor.getId() + 
 					" entered the stage at " + Clock.getInstance().getTime() +
@@ -194,7 +320,6 @@ public class MyEngine extends Engine {
 
 	@Override
 	protected void results() {
-		controller.showEndTime(Clock.getInstance().getTime());
 		double totalTime = Clock.getInstance().getTime();
 
 		String[] names = {"Entrance", "Bar", "Toilet"};
@@ -226,6 +351,12 @@ public class MyEngine extends Engine {
 		System.out.println("Stage: " + stage.getAdmittedCount() + " admitted, " + stage.getReroutedCount() + " rejected");
 		System.out.println("   Peak attendance: " + stage.getPeakAttendance() + " / " + stage.getCapacity());
 		System.out.println("   Attendance per performance: " + stage.getAttendancePerPerformance());
-		System.out.println("   Rejected per performance: " + stage.getRejectedPerPerformance());
+		int atGate = servicePoints[0].getQueueLength() + servicePoints[0].getBusyServers();
+		System.out.println(entrance.report(Clock.getInstance().getTime(), atGate));
+		System.out.println(stage.report(totalTime));
+		publishSnapshot();
+		System.out.println(barInventory.report(Clock.getInstance().getTime()));
+
+		controller.showEndTime(Clock.getInstance().getTime());
 	}
 }

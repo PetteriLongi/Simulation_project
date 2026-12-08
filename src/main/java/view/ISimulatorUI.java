@@ -11,12 +11,11 @@ public interface ISimulatorUI {
 	
 	// Controller gives Engine produced results to the UI
 	public void setEndingTime(double time);
+	void setSimulationRunning(boolean running);
+	void showSnapshot(simu.model.SimulationSnapshot snapshot);
 	
 	// Controller requires
 	public IVisualisation getVisualisation();
 
 	void showError(String message);
-
-	// Simulation lifecycle
-	void setSimulationRunning(boolean running);
 }

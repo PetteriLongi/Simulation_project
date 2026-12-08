@@ -5,6 +5,8 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
 
 // Reads settings from config/festival.properties and checks their values.
@@ -30,6 +32,15 @@ public final class FestivalConfig {
         return new FestivalConfig(properties);
     }
 
+    public static FestivalConfig fromProperties(Properties properties) {
+        return new FestivalConfig(properties);
+    }
+
+    public boolean has(String key) {
+        String value = properties.getProperty(key);
+        return value != null && !value.isBlank();
+    }
+
     /**
      * Reads a decimal setting, such as a service-time value, and requires it to be greater than zero.
      * @param key the setting's name in the file
@@ -47,6 +58,28 @@ public final class FestivalConfig {
 
         if (!Double.isFinite(value) || value <= 0) {
             throw new IllegalArgumentException(key + " must be a positive number");
+        }
+
+        return value;
+    }
+
+    /**
+     * Reads a decimal setting that can be zero but not negative.
+     * @param key the setting's name in the file
+     * @return the setting as a decimal number
+     */
+    public double getNonNegativeDouble(String key) {
+        String text = requiredValue(key);
+        final double value;
+
+        try {
+            value = Double.parseDouble(text);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid number for " + key + ": " + text, e);
+        }
+
+        if (!Double.isFinite(value) || value < 0) {
+            throw new IllegalArgumentException(key + " cannot be negative");
         }
 
         return value;
@@ -80,6 +113,49 @@ public final class FestivalConfig {
         }
 
         return value;
+    }
+
+    /**
+     * Reads a probability: a decimal number from 0 to 1.
+     * @param key the setting's name in the file
+     * @return the setting as a decimal number
+     */
+    public double getProbability(String key) {
+        String text = requiredValue(key);
+        final double value;
+
+        try {
+            value = Double.parseDouble(text);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid number for " + key + ": " + text, e);
+        }
+
+        if (!(value >= 0 && value <= 1)) {
+            throw new IllegalArgumentException(key + " must be between 0 and 1");
+        }
+
+        return value;
+    }
+
+    /**
+     * Reads a comma-separated list, such as the bar's product ids.
+     * @param key the setting's name in the file
+     * @return the non-empty items without surrounding spaces
+     */
+    public List<String> getStringList(String key) {
+        List<String> items = new ArrayList<>();
+        for (String item : requiredValue(key).split(",")) {
+            String trimmed = item.trim();
+            if (!trimmed.isEmpty()) {
+                items.add(trimmed);
+            }
+        }
+
+        if (items.isEmpty()) {
+            throw new IllegalArgumentException(key + " must contain at least one item");
+        }
+
+        return items;
     }
 
     /**

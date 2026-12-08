@@ -4,42 +4,43 @@ import eduni.distributions.ContinuousGenerator;
 import simu.framework.Clock;
 import simu.framework.EventList;
 
+import java.util.ArrayList;
 import java.util.LinkedList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
 
 public class ServicePoint {
     private final LinkedList<Customer> queue = new LinkedList<>();
+    private final List<Customer> inService = new ArrayList<>();
     private final ContinuousGenerator generator;
     private final EventList eventList;
     private final EventType eventTypeScheduled;
     private final int serverCount;
+    private BooleanSupplier startAllowed = () -> true;
 
-    private int busyServers = 0;
-    private int currentQueueLength = 0;      // customers waiting (not in service)
-    private int currentInService = 0;        // customers currently being served
+    private int busyServers;
+    private double totalQueueTime;
+    private double totalResponseTime;
+    private double busyTime;
+    private int servedCount;
+    private int arrivalCount;
+    private int maxQueueLength;
 
-    // Per-customer accumulated times (for Little's Law: W = total / C)
-    private double totalQueueTime = 0;       // sum of (serviceStart - queueJoin) for each customer
-    private double totalResponseTime = 0;    // sum of (now - queueJoin) for each customer
-    private double busyTime = 0;             // sum of (now - serviceStart) for each customer
-    private int servedCount = 0;
-    private int arrivalCount = 0;
-    private int maxQueueLength = 0;
-
-    // Time-integral statistics (for N = integral / T)
-    private double queueLengthIntegral = 0;  // integral of queue length over time
-    private double systemLengthIntegral = 0; // integral of (queue + in service) over time
-    private double lastEventTime = 0;        // last time integrals were updated
+    private double queueLengthIntegral;
+    private double systemLengthIntegral;
+    private double lastEventTime;
 
     public ServicePoint(ContinuousGenerator generator, EventList eventList, EventType eventType) {
         this(generator, eventList, eventType, 1);
     }
 
-    public ServicePoint(ContinuousGenerator generator, EventList eventlist, EventType eventType, int serverCount) {
+    public ServicePoint(ContinuousGenerator generator, EventList eventList, EventType eventType, int serverCount) {
         if (serverCount <= 0) {
             throw new IllegalArgumentException("Server count must be positive");
         }
+
         this.generator = generator;
-        this.eventList = eventlist;
+        this.eventList = eventList;
         this.eventTypeScheduled = eventType;
         this.serverCount = serverCount;
     }
@@ -54,32 +55,27 @@ public class ServicePoint {
         throw new IllegalStateException("Failed to generate a positive service time after 1000 attempts");
     }
 
-    /** Update time integrals to current simulation time. */
     private void integrateTime() {
         double now = Clock.getInstance().getTime();
-        double dt = now - lastEventTime;
-        if (dt > 0) {
-            queueLengthIntegral += currentQueueLength * dt;
-            systemLengthIntegral += (currentQueueLength + currentInService) * dt;
-            lastEventTime = now;
+        double elapsed = now - lastEventTime;
+        if (elapsed < 0) {
+            throw new IllegalStateException("Simulation time moved backwards.");
         }
+
+        queueLengthIntegral += queue.size() * elapsed;
+        systemLengthIntegral += (queue.size() + inService.size()) * elapsed;
+        lastEventTime = now;
     }
 
-    /** Call when a customer joins the queue (arrival to this service point). */
     public void addQueue(Customer customer) {
         integrateTime();
         customer.setQueueJoinTime(Clock.getInstance().getTime());
         queue.add(customer);
-        currentQueueLength++;
         arrivalCount++;
-        if (currentQueueLength > maxQueueLength) {
-            maxQueueLength = currentQueueLength;
-        }
+        maxQueueLength = Math.max(maxQueueLength, queue.size());
     }
 
-    /** Call when a server starts serving the next customer from the queue. */
     public void beginService() {
-        integrateTime();
         if (!hasAvailableServer()) {
             throw new IllegalStateException("No available servers to begin service");
         }
@@ -87,49 +83,40 @@ public class ServicePoint {
             throw new IllegalStateException("Queue is empty, cannot begin service");
         }
 
+        integrateTime();
         double startTime = Clock.getInstance().getTime();
         double serviceTime = samplePositiveServiceTime();
         Customer customer = queue.removeFirst();
 
-        currentQueueLength--;
-        currentInService++;
-
         customer.setServiceStartTime(startTime);
-        eventList.add(new ServiceCompletion(eventTypeScheduled, startTime + serviceTime, customer));
+        inService.add(customer);
         busyServers++;
+        eventList.add(new ServiceCompletion(eventTypeScheduled, startTime + serviceTime, customer));
     }
 
-    /** Call when a customer's service completes. */
     public void completeService(Customer customer) {
-        integrateTime();
-        if (busyServers <= 0) {
-            throw new IllegalStateException("No busy servers to complete service");
+        if (busyServers <= 0 || !inService.contains(customer)) {
+            throw new IllegalStateException("Customer is not being served.");
         }
+
+        integrateTime();
+        inService.remove(customer);
 
         double now = Clock.getInstance().getTime();
         double queueJoinTime = customer.getQueueJoinTime();
         double serviceStartTime = customer.getServiceStartTime();
 
-        // Per-customer times
-        double queueTime = serviceStartTime - queueJoinTime;
-        double responseTime = now - queueJoinTime;
-        double serviceDuration = now - serviceStartTime;
-
-        totalQueueTime += queueTime;
-        totalResponseTime += responseTime;
-        busyTime += serviceDuration;
+        totalQueueTime += serviceStartTime - queueJoinTime;
+        totalResponseTime += now - queueJoinTime;
+        busyTime += now - serviceStartTime;
         servedCount++;
-
-        currentInService--;
         busyServers--;
     }
 
-    /** Reset all statistics for a new simulation run. */
     public void reset() {
         queue.clear();
+        inService.clear();
         busyServers = 0;
-        currentQueueLength = 0;
-        currentInService = 0;
         totalQueueTime = 0;
         totalResponseTime = 0;
         busyTime = 0;
@@ -138,10 +125,35 @@ public class ServicePoint {
         maxQueueLength = 0;
         queueLengthIntegral = 0;
         systemLengthIntegral = 0;
-        lastEventTime = 0;
+        lastEventTime = Clock.getInstance().getTime();
     }
 
-    // --- Getters ---
+    public void setStartAllowed(BooleanSupplier startAllowed) {
+        if (startAllowed == null) {
+            throw new IllegalArgumentException("Service-start condition cannot be null.");
+        }
+        this.startAllowed = startAllowed;
+    }
+
+    public boolean isStartAllowed() {
+        return startAllowed.getAsBoolean();
+    }
+
+    public int getQueueLength() {
+        return queue.size();
+    }
+
+    public int getBusyServers() {
+        return busyServers;
+    }
+
+    public List<Customer> getQueuedCustomers() {
+        return new ArrayList<>(queue);
+    }
+
+    public List<Customer> getServingCustomers() {
+        return new ArrayList<>(inService);
+    }
 
     public boolean hasAvailableServer() {
         return busyServers < serverCount;
@@ -163,49 +175,59 @@ public class ServicePoint {
         return arrivalCount;
     }
 
-    public int getMaxQueueLength() {
-        return maxQueueLength;
+    public double getTotalResponseTime() {
+        return totalResponseTime;
     }
 
     public double getTotalQueueTime() {
         return totalQueueTime;
     }
 
-    public double getTotalResponseTime() {
-        return totalResponseTime;
-    }
-
     public double getBusyTime() {
         return busyTime;
     }
 
-    /** Utilization U = busyTime / (servers * T) */
+    public int getMaxQueueLength() {
+        return maxQueueLength;
+    }
+
     public double getUtilization(double totalTime) {
-        return totalTime > 0 ? busyTime / (serverCount * totalTime) : 0;
+        validateTotalTime(totalTime);
+        double totalBusyTime = busyTime;
+        for (Customer customer : inService) {
+            totalBusyTime += totalTime - customer.getServiceStartTime();
+        }
+        return totalBusyTime / (serverCount * totalTime);
     }
 
-    /** Average queue length Nq = integral(queue) / T (waiting customers only) */
     public double getAverageQueueLength(double totalTime) {
-        return totalTime > 0 ? queueLengthIntegral / totalTime : 0;
+        validateTotalTime(totalTime);
+        return (queueLengthIntegral + queue.size() * (totalTime - lastEventTime)) / totalTime;
     }
 
-    /** Average system length Ns = integral(queue + in service) / T */
     public double getAverageSystemLength(double totalTime) {
-        return totalTime > 0 ? systemLengthIntegral / totalTime : 0;
+        validateTotalTime(totalTime);
+        int customersInSystem = queue.size() + inService.size();
+        return (systemLengthIntegral + customersInSystem * (totalTime - lastEventTime)) / totalTime;
     }
 
-    /** Average waiting time in queue Wq = totalQueueTime / servedCount */
     public double getAverageWaitTime() {
-        return servedCount > 0 ? totalQueueTime / servedCount : 0;
+        return servedCount == 0 ? 0 : totalQueueTime / servedCount;
     }
 
-    /** Average response time (wait + service) Ws = totalResponseTime / servedCount */
     public double getAverageResponseTime() {
-        return servedCount > 0 ? totalResponseTime / servedCount : 0;
+        return servedCount == 0 ? 0 : totalResponseTime / servedCount;
     }
 
-    /** Throughput X = servedCount / T */
     public double getThroughput(double totalTime) {
-        return totalTime > 0 ? (double) servedCount / totalTime : 0;
+        validateTotalTime(totalTime);
+        return (double) servedCount / totalTime;
+    }
+
+    private void validateTotalTime(double totalTime) {
+        if (!Double.isFinite(totalTime) || totalTime <= 0 || totalTime < lastEventTime) {
+            throw new IllegalArgumentException(
+                    "Total time must be finite, positive, and not before the last service-point event.");
+        }
     }
 }
