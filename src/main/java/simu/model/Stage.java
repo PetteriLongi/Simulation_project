@@ -7,9 +7,12 @@ public class Stage {
     private final int capacity;
     private final List<Customer> attendees = new ArrayList<>();
     private final List<Integer> attendancePerPerformance = new ArrayList<>();
+    private final List<Integer> rejectedPerPerformance = new ArrayList<>();
     private boolean performanceActive;
     private int admittedCount;
     private int reroutedCount;
+    private int peakAttendance;
+    private int currentPerformanceRejected;
 
     public Stage(int capacity) {
         if (capacity <= 0) {
@@ -17,19 +20,27 @@ public class Stage {
         }
         this.capacity = capacity;
     }
-    public void startPerformance() { 
+
+    public void startPerformance() {
         if (performanceActive) {
             throw new IllegalStateException("Performance is already active.");
         }
         performanceActive = true;
+        currentPerformanceRejected = 0;
     }
+
     public List<Customer> endPerformance() {
         if (!performanceActive) {
             throw new IllegalStateException("No performance is active");
         }
 
         performanceActive = false;
-        attendancePerPerformance.add(attendees.size());
+        int attendance = attendees.size();
+        attendancePerPerformance.add(attendance);
+        rejectedPerPerformance.add(currentPerformanceRejected);
+        if (attendance > peakAttendance) {
+            peakAttendance = attendance;
+        }
         List<Customer> departingVisitors = new ArrayList<>(attendees);
         attendees.clear();
         return departingVisitors;
@@ -38,6 +49,7 @@ public class Stage {
     public boolean admit(Customer visitor) {
         if (!performanceActive || attendees.size() >= capacity) {
             reroutedCount++;
+            currentPerformanceRejected++;
             return false;
         }
 
@@ -67,15 +79,26 @@ public class Stage {
         return reroutedCount;
     }
 
+    public int getPeakAttendance() {
+        return peakAttendance;
+    }
+
     public List<Integer> getAttendancePerPerformance() {
         return attendancePerPerformance;
+    }
+
+    public List<Integer> getRejectedPerPerformance() {
+        return rejectedPerPerformance;
     }
 
     public void reset() {
         attendees.clear();
         attendancePerPerformance.clear();
+        rejectedPerPerformance.clear();
         performanceActive = false;
         admittedCount = 0;
         reroutedCount = 0;
+        peakAttendance = 0;
+        currentPerformanceRejected = 0;
     }
 }

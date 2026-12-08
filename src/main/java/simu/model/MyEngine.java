@@ -223,7 +223,9 @@ public class MyEngine extends Engine {
 			}
 		}
 
-		System.out.println("Stage: " + stage.getAdmittedCount() + " admitted, " + stage.getReroutedCount() + " rerouted");
-		System.out.println("Attendance per performance: " + stage.getAttendancePerPerformance());
+		System.out.println("Stage: " + stage.getAdmittedCount() + " admitted, " + stage.getReroutedCount() + " rejected");
+		System.out.println("   Peak attendance: " + stage.getPeakAttendance() + " / " + stage.getCapacity());
+		System.out.println("   Attendance per performance: " + stage.getAttendancePerPerformance());
+		System.out.println("   Rejected per performance: " + stage.getRejectedPerPerformance());
 	}
 }
