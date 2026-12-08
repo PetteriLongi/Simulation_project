@@ -7,6 +7,7 @@ import simu.framework.EventList;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 public class ServicePoint {
 	private LinkedList<Customer> queue = new LinkedList<Customer>();
@@ -15,6 +16,7 @@ public class ServicePoint {
 	private EventList eventList;
 	private EventType eventTypeScheduled;
 	private int serverCount;
+	private BooleanSupplier startAllowed = () -> true;
 
 	private int busyServers;
 	private double totalResponseTime;
@@ -95,6 +97,18 @@ public class ServicePoint {
 
 	public boolean hasAvailableServer() {
 		return busyServers < serverCount;
+	}
+	public void setStartAllowed(BooleanSupplier startAllowed) {
+		this.startAllowed = startAllowed;
+	}
+	public boolean isStartAllowed() {
+		return startAllowed.getAsBoolean();
+	}
+	public int getQueueLength() {
+		return queue.size();
+	}
+	public int getBusyServers() {
+		return busyServers;
 	}
 	public boolean isOnQueue() {
 		return !queue.isEmpty();
