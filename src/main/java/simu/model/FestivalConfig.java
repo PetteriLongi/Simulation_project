@@ -1,4 +1,4 @@
-﻿package simu.model;
+package simu.model;
 
 import java.io.IOException;
 import java.io.Reader;

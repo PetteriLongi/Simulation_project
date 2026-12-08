@@ -1,4 +1,4 @@
-﻿package view;
+package view;
 
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;

@@ -1,4 +1,4 @@
-﻿package simu.model;
+package simu.model;
 
 import eduni.distributions.Uniform;
 import java.util.Map;

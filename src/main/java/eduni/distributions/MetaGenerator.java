@@ -1,4 +1,4 @@
-﻿package eduni.distributions;
+package eduni.distributions;
 
 import javax.swing.*;
 import java.io.FileWriter;

@@ -1,4 +1,4 @@
-﻿package simu.model;
+package simu.model;
 
 import java.util.ArrayList;
 import java.util.Comparator;

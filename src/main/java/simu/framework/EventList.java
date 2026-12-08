@@ -1,4 +1,4 @@
-﻿package simu.framework;
+package simu.framework;
 
 import java.util.PriorityQueue;
 

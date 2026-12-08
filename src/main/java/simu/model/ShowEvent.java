@@ -1,4 +1,4 @@
-﻿package simu.model;
+package simu.model;
 
 import simu.framework.Event;
 
