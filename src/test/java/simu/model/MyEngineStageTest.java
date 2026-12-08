@@ -18,9 +18,6 @@ class MyEngineStageTest {
         public void showEndTime(double time) {}
 
         @Override
-        public void visualiseCustomer() {}
-
-        @Override
         public void updateView(SimulationSnapshot snapshot) {
             snapshots.add(snapshot);
         }

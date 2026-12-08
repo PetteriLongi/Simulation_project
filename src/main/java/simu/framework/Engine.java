@@ -3,7 +3,7 @@ package simu.framework;
 import controller.IControllerMtoV;
 import simu.model.ServicePoint;
 
-public abstract class Engine extends Thread implements IEngine {  // NEW DEFINITIONS
+public abstract class Engine implements IEngine {
 	private double simulationTime = 0;	// time when the simulation will be stopped
 	private volatile long delay = 0;
 	private Clock clock;				// in order to simplify the code (clock.getClock() instead Clock.getInstance().getClock())
@@ -82,7 +82,7 @@ public abstract class Engine extends Thread implements IEngine {  // NEW DEFINIT
 	private void delay() { // NEW
 		Trace.out(Trace.Level.INFO, "Delay " + delay);
 		try {
-			sleep(delay);
+			Thread.sleep(delay);
 		} catch (InterruptedException e) {
 			e.printStackTrace();
 		}

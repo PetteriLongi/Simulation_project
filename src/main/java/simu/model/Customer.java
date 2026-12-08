@@ -3,9 +3,6 @@ package simu.model;
 import simu.framework.Clock;
 import simu.framework.Trace;
 
-
-// TODO:
-// Customer to be implemented according to the requirements of the simulation model (data!)
 public class Customer {
 	private double arrivalTime;
 	private double removalTime;

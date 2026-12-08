@@ -1,139 +1,64 @@
 # Festival Simulator
 
-This project starts from the course simulation framework. I have adapted it
-into a foundation for our festival simulator, adding support for service points
-(entrance, bar, toilet, and stage), visitor routing, scheduled stage attendance,
-bar inventory, and a live simulation view. It is a framework for the team to
-build on, not a finished simulator.
+This JavaFX application simulates visitors at a festival. Visitors enter through a gate, use the bar or toilet, attend scheduled stage performances, and eventually leave. The simulation also tracks service queues, stage attendance, and bar inventory.
+
+The project is based on the course simulation framework and is intended as a foundation for further development.
+
+## Launch the simulator
+
+### Requirements
+
+- JDK 21
+- Visual Studio Code with the **Extension Pack for Java** installed
+- Maven dependencies resolved for this project (VS Code's Java extension normally imports the Maven project automatically)
+
+### Start it in VS Code
+
+1. Open the project root folder in VS Code. It is the folder containing `pom.xml`, `config`, and `src`.
+2. Open [Main.java](src/main/java/Main.java).
+3. Use the **Run** action above the `main` method. If VS Code asks to configure or import the Java project, allow it to finish first.
+4. The Festival Simulator window opens. Keep the project root as the working directory: the app reads `config/festival.properties` using a path relative to that folder.
+
+The simulator's messages and final report appear in the console used by the Java runner. The JavaFX window shows the live visualization.
+
+## Run a simulation
+
+1. Set **Simulation time in minutes**. It must be a positive number. The default is `1440` minutes which corresponds a day.
+2. Set **Expected visitors** to a whole number greater than or equal to zero. This controls the mean arrival interval: `simulation time / expected visitors`. Arrivals are random, so the actual count can differ.
+3. Set **Delay** in milliseconds. This controls the pause between simulation steps for display pacing, not the simulated minutes. `0` runs as fast as possible; the allowed range is 0 to 5000 ms.
+4. Set the number of **Entrance**, **Bar**, and **Toilet servers**. Each must be a positive whole number. Each service point has one shared waiting queue for its servers.
+5. Select **Start simulation**. The settings are disabled while the run is active. Use **Speed up** and **Slow down** to change the delay during a run.
+6. Watch the visitor and bar panels. When the run finishes, the time field is re-enabled and the final simulation time is shown beside **Total time**.
+
+The visitor view uses orange for queued visitors, green for visitors being served, and blue for stage attendees. It also shows the gate state, visitor counts, current or next show, and service capacities. The bar panel shows stock, demand, sales, stockouts, and deliveries.
 
 ## How a run works
 
-1. In the JavaFX screen, enter the run duration in minutes and the expected
-   number of visitors. The default duration is 1,440 minutes (one day). Enter
-   a delay in milliseconds to control animation speed; the speed buttons adjust
-   it while the run is active.
-   See
-   [SimulatorGUI](src/main/java/view/SimulatorGUI.java),
-   [ISimulatorUI](src/main/java/view/ISimulatorUI.java), and
-   [Controller](src/main/java/controller/Controller.java).
+The controller reads the UI settings, validates them, loads the configuration, creates a fresh model engine, and runs it on a background thread so the JavaFX window stays responsive. The engine is an ordinary object; the controller owns the thread that calls `run()`.
 
-2. The [Controller](src/main/java/controller/Controller.java) validates the
-   inputs and creates the model. The expected count and duration determine the
-   mean arrival interval: `duration / expected visitors`. Arrivals are
-   generated randomly over the run, so the actual count can differ. A count of
-   zero means no visitors arrive.
-   See
-   [MyEngine](src/main/java/simu/model/MyEngine.java) and
-   [ArrivalProcess](src/main/java/simu/framework/ArrivalProcess.java).
+The engine processes a discrete-event simulation in three phases:
 
-3. Each arriving visitor joins the entrance queue. After the entrance, visitors
-   choose the bar, toilet, stage, or exit using configurable routing weights.
-   They can repeat activities up to the configured limit.
-   See
-   [Customer](src/main/java/simu/model/Customer.java),
-   [VisitorState](src/main/java/simu/model/VisitorState.java), and
-   [RouteOrigin](src/main/java/simu/model/RouteOrigin.java).
+- **A:** Move the simulation clock to the next scheduled event.
+- **B:** Process all events at that time, such as arrivals, service completions, restock deliveries, and show starts or ends.
+- **C:** Start services where a visitor is waiting and a server is free; admit stage visitors when the performance is active and capacity permits. Repeat C while another action can begin.
 
-4. Performances start and end on a repeating schedule. Visitors can attend only
-   during a performance and only while capacity is available. At show end,
-   attendees leave and choose their next destination. If the stage is inactive
-   or full, selected visitors are rerouted.
-   See
-   [Stage](src/main/java/simu/model/Stage.java) and
-   [EventType](src/main/java/simu/model/EventType.java).
+After each event step, the engine publishes a `SimulationSnapshot` containing the current visitors, queue states, gate and show information, capacities, and bar data. The controller coalesces pending JavaFX updates so the view can display the latest state without scheduling one UI task for every arrival. The engine resets the event list and clock at the start of a run; model state is initialized for the new engine.
 
-## Simulation engine
+## Configuration
 
-The engine follows the course's three phases:
+Edit [festival.properties](config/festival.properties) to change model settings:
 
-- **A:** advance the simulation clock to the next event.
-- **B:** process scheduled events, such as arrivals and service completions.
-- **C:** start services or admit stage visitors when their conditions are met;
-  start services while a station has both a waiting visitor and an available
-  server, and repeat C while an eligible action occurs.
+- `service.*` sets service-time distributions and default server counts. The default counts are copied into the UI and can be changed for each run.
+- `routing.*` sets relative destination weights. Weights are not percentages. Visitors can repeat activities up to `visitor.maxActivities`.
+- `entrance.*` sets gate opening and closing times, the entrance queue limit, and optional festival capacity. A limit or capacity of `0` means unlimited. The gate rejects arrivals outside its opening hours.
+- `stage.capacity` sets audience capacity. `stage.shows` lists named performances; each needs `stage.show.<name>.start` and `.duration` settings. Shows cannot overlap or touch. If `stage.shows` is absent, `stage.firstShowStart`, `stage.showDuration`, and `stage.breakDuration` define a repeated schedule.
+- `bar.products` lists products. Each needs `bar.product.<name>.stock` and `.demandWeight` settings. Larger demand weights make a product more likely to be requested. `bar.restock.*` controls automatic restocking; set `bar.restock.amount=0` to disable it. `bar.substitution.probability` sets the chance that someone whose chosen product is out of stock accepts another available product.
+- `arrival.seed` seeds the visitor-arrival generator. Routing and product selection use separate random generators and are not currently seeded from this setting, so it does not make the entire run repeatable.
 
-The engine resets the event list and clock for each run. The festival model also
-resets stage attendance, pending admissions, visitor IDs, and visitor averages.
-See
-[Engine](src/main/java/simu/framework/Engine.java),
-[EventList](src/main/java/simu/framework/EventList.java), and
-[Clock](src/main/java/simu/framework/Clock.java),
-[MyEngine](src/main/java/simu/model/MyEngine.java), and
-[Customer](src/main/java/simu/model/Customer.java).
+## Output and tracing
 
-## Bar inventory and product demand
+The console shows detailed trace messages during a run, including event delays, visitor arrivals, and stage activity. Each visitor who leaves also produces a line with the running average visit time. The GUI sets the trace level to `INFO`; the default level in the `Trace` helper is `ERR` for callers that do not configure tracing. The engine prints a final report with service-point queue and response statistics, stage attendance and turnaways, entrance counts, and bar demand and stock information.
 
-The bar sells the products listed in `config/festival.properties`. Each product
-has starting stock and a `demandWeight`; products with larger weights are
-selected more often when a visitor joins the bar queue.
+## Tests
 
-- A sale reduces the requested product's stock. If it is out of stock, the
-  visitor may take another available product according to
-  `bar.substitution.probability`; otherwise the sale is lost.
-- When stock is at or below `bar.restock.threshold`, the bar orders
-  `bar.restock.amount` units. The delivery is scheduled after
-  `bar.restock.delay` simulated minutes. Set the amount to 0 to disable
-  restocking.
-- The model tracks demand, sales, unmet requests, lost sales, substitutions,
-  deliveries, and time out of stock.
-
-The implementation is in [BarInventory](src/main/java/simu/model/BarInventory.java)
-and [BarProduct](src/main/java/simu/model/BarProduct.java). The final inventory
-and demand report is printed to the console after each run.
-
-## Live view
-
-The JavaFX window visualizes visitors moving through the entrance, bar, toilet,
-and stage. Queued visitors are orange, visitors being served are green, and
-stage attendees are blue. A second panel shows bar stock, demand, sales, and
-stockout information. The stage box shows the active show and time until it
-ends, or the next show and time until it starts.
-
-The engine publishes a `SimulationSnapshot` after each simulation step. The
-controller coalesces pending JavaFX updates so rendering does not queue every
-engine update separately. See [SimulationSnapshot](src/main/java/simu/model/SimulationSnapshot.java),
-[FestivalVisualisation](src/main/java/view/FestivalVisualisation.java), and
-[BarPanel](src/main/java/view/BarPanel.java).
-
-## Settings and tests
-
-Edit [festival.properties](config/festival.properties) to change service-time
-distributions, routing weights, visitor activity limit, and stage capacity and
-show schedule. The default stage capacity is 100. Shows have configured names,
-start times, and durations. Set
-`service.entrance.servers`, `service.bar.servers`, and
-`service.toilet.servers` for the default number of parallel servers at each
-station. These defaults appear in the JavaFX inputs and can be changed before
-starting a run; each station has one shared waiting queue. Server counts must
-be positive integers. Routing weights are relative values, not percentages.
-Bar products, starting stock, demand weights, restocking, and substitution
-settings are configured with the `bar.*` properties. The stage is a separate
-capacity-limited model
-([ServicePoint](src/main/java/simu/model/ServicePoint.java)).
-
-[EngineTest](src/test/java/simu/framework/EngineTest.java) checks a deterministic
-arrival-to-exit scenario twice, checks reset behavior and that an arrival after
-closing is ignored, checks that an empty event list ends cleanly, and verifies
-that two servers can serve visitors in parallel. Service-completion events
-carry the visitor whose service finished. Run the tests from VS Code's Testing
-view using the Java Test Runner (JUnit 5). The JUnit dependency is declared in
-[pom.xml](pom.xml). [BarInventoryTest](src/test/java/simu/model/BarInventoryTest.java)
-tests product selection, sales, substitutions, and restocking;
-[MyEngineBarInventoryTest](src/test/java/simu/model/MyEngineBarInventoryTest.java)
-checks inventory accounting and live visitor snapshots.
-
-The console logs arrivals, stage entry/exit, and completed
-visitor times and average stay ([Customer](src/main/java/simu/model/Customer.java),
-[MyEngine](src/main/java/simu/model/MyEngine.java)). At the end of a run it also
-prints service-point response and queue statistics, stage attendance statistics,
-and the bar inventory report.
-
-## Stage schedule
-
-The `stage.shows` property lists the configured shows. Each name needs a
-`stage.show.<name>.start` and `stage.show.<name>.duration` setting. Shows cannot
-overlap or touch; each show must start after the previous one ends. If
-`stage.shows` is absent, `stage.firstShowStart`, `stage.showDuration`, and
-`stage.breakDuration` define a repeated schedule. The engine schedules a start
-and end event for each show and prints per-show entry, capacity, and turnaway
-details after the run.
+The project uses JUnit 5. In VS Code, run tests from the Testing view with the Java Test Runner. Tests cover engine event processing and reset behavior, entrance rules, stage schedules and capacity, configuration validation, and bar inventory and restocking. The test dependency is declared in [pom.xml](pom.xml).

@@ -12,11 +12,14 @@ public class Stage {
     private final List<Show> shows;
     private final List<Customer> attendees = new ArrayList<>();
     private final List<Integer> attendancePerPerformance = new ArrayList<>();
+    private final List<Integer> rejectedPerPerformance = new ArrayList<>();
     private Show currentShow;
     private boolean performanceActive;
     private int admittedCount;
     private int reroutedCount;
     private int noShowRejections;
+    private int peakAttendance;
+    private int currentPerformanceRejected;
 
     public Stage(int capacity) {
         this(capacity, List.of());
@@ -71,11 +74,8 @@ public class Stage {
         return new Stage(capacity, shows);
     }
 
-    public void startPerformance() { 
-        if (performanceActive) {
-            throw new IllegalStateException("Performance is already active.");
-        }
-        performanceActive = true;
+    public void startPerformance() {
+        startPerformance(null);
     }
 
     public void startPerformance(Show show) {
@@ -84,6 +84,7 @@ public class Stage {
         }
         currentShow = show;
         performanceActive = true;
+        currentPerformanceRejected = 0;
     }
 
     public List<Customer> endPerformance() {
@@ -92,13 +93,18 @@ public class Stage {
         }
 
         performanceActive = false;
-        attendancePerPerformance.add(attendees.size());
+        int attendance = attendees.size();
+        attendancePerPerformance.add(attendance);
+        rejectedPerPerformance.add(currentPerformanceRejected);
+        peakAttendance = Math.max(peakAttendance, attendance);
+
         List<Customer> departingVisitors = new ArrayList<>(attendees);
         attendees.clear();
         if (currentShow != null) {
             currentShow.setLeft(departingVisitors.size());
             currentShow = null;
         }
+        currentPerformanceRejected = 0;
         return departingVisitors;
     }
 
@@ -114,6 +120,7 @@ public class Stage {
         }
         if (attendees.size() >= capacity) {
             reroutedCount++;
+            currentPerformanceRejected++;
             if (currentShow != null) {
                 currentShow.addTurnedAway();
             }
@@ -122,6 +129,7 @@ public class Stage {
 
         attendees.add(visitor);
         admittedCount++;
+        peakAttendance = Math.max(peakAttendance, attendees.size());
         visitor.setState(VisitorState.STAGE);
         if (currentShow != null) {
             currentShow.addEntered();
@@ -177,18 +185,29 @@ public class Stage {
         return noShowRejections;
     }
 
+    public int getPeakAttendance() {
+        return peakAttendance;
+    }
+
     public List<Integer> getAttendancePerPerformance() {
         return attendancePerPerformance;
+    }
+
+    public List<Integer> getRejectedPerPerformance() {
+        return rejectedPerPerformance;
     }
 
     public void reset() {
         attendees.clear();
         attendancePerPerformance.clear();
+        rejectedPerPerformance.clear();
         currentShow = null;
         performanceActive = false;
         admittedCount = 0;
         reroutedCount = 0;
         noShowRejections = 0;
+        peakAttendance = 0;
+        currentPerformanceRejected = 0;
         for (Show show : shows) {
             show.resetStats();
         }

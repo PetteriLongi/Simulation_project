@@ -68,11 +68,6 @@ public class FestivalVisualisation extends Canvas implements IVisualisation {
     }
 
     @Override
-    public void newCustomer() {
-        // not used
-    }
-
-    @Override
     public void showSnapshot(SimulationSnapshot newSnapshot) {
         snapshot = newSnapshot;
         queueCount = new int[4];

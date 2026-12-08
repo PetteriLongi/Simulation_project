@@ -219,11 +219,6 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		 this.results.setText(formatter.format(time));
 	}
 
-	@Override 
-	public void setSimulationRunning(boolean running) {
-		startButton.setDisable(running);
-	}
-
 	@Override
 	public void showSnapshot(simu.model.SimulationSnapshot snapshot) {
 		display.showSnapshot(snapshot);
@@ -266,6 +261,19 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	@Override 
 	public int getToiletServers() {
 		return Integer.parseInt(toiletServers.getText().trim());
+	}
+
+	@Override
+	public void setSimulationRunning(boolean running) {
+		// Ensure we're on JavaFX thread (Controller calls this from engine thread via Platform.runLater)
+		startButton.setDisable(running);
+		// Optionally disable input fields during run
+		time.setDisable(running);
+		delay.setDisable(running);
+		expectedVisitors.setDisable(running);
+		entranceServers.setDisable(running);
+		barServers.setDisable(running);
+		toiletServers.setDisable(running);
 	}
 
 	/* JavaFX-application (UI) start-up */

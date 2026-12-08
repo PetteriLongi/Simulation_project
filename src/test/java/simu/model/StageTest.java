@@ -61,6 +61,23 @@ class StageTest {
     }
 
     @Test
+    void recordsPerformanceRejectionsSeparatelyFromNoShowRejections() {
+        Show band = new Show("band", 10, 30);
+        Stage stage = stage(1, band);
+
+        assertFalse(stage.admit(newVisitor(), 5));
+        stage.startPerformance(band);
+        assertTrue(stage.admit(newVisitor(), 11));
+        assertFalse(stage.admit(newVisitor(), 12));
+        stage.endPerformance();
+
+        assertEquals(1, stage.getNoShowRejections());
+        assertEquals(List.of(1), stage.getAttendancePerPerformance());
+        assertEquals(List.of(1), stage.getRejectedPerPerformance());
+        assertEquals(1, stage.getPeakAttendance());
+    }
+
+    @Test
     void endingAShowCountsWhoLeft() {
         Show band = new Show("band", 10, 30);
         Stage stage = stage(5, band);

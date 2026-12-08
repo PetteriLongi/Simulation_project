@@ -126,8 +126,6 @@ class EngineTest {
         @Override
         public void showEndTime(double time) {}
 
-        @Override
-        public void visualiseCustomer() {}
     }
 
     private static class SequenceGenerator implements ContinuousGenerator {
