@@ -4,10 +4,13 @@ import eduni.distributions.ContinuousGenerator;
 import simu.framework.Clock;
 import simu.framework.EventList;
 
+import java.util.ArrayList;
 import java.util.LinkedList;
+import java.util.List;
 
 public class ServicePoint {
 	private LinkedList<Customer> queue = new LinkedList<Customer>();
+	private final List<Customer> inService = new ArrayList<>();
 	private ContinuousGenerator generator;
 	private EventList eventList;
 	private EventType eventTypeScheduled;
@@ -69,6 +72,7 @@ public class ServicePoint {
 
 
 		customer.setServiceStartTime(startTime);
+		inService.add(customer);
 		eventList.add(new ServiceCompletion(eventTypeScheduled, startTime + serviceTime, customer));
 		busyServers++;
 	}
@@ -77,6 +81,7 @@ public class ServicePoint {
 			throw new IllegalStateException("No busy servers to complete service");
 		}
 
+		inService.remove(customer);
 		double now = Clock.getInstance().getTime();
 		double queueJoinTime = customer.getQueueJoinTime();
 		double serviceStartTime = customer.getServiceStartTime();
@@ -93,6 +98,12 @@ public class ServicePoint {
 	}
 	public boolean isOnQueue() {
 		return !queue.isEmpty();
+	}
+	public List<Customer> getQueuedCustomers() {
+		return new ArrayList<>(queue);
+	}
+	public List<Customer> getServingCustomers() {
+		return new ArrayList<>(inService);
 	}
 	public int getServerCount() {
 		return serverCount;
@@ -119,6 +130,18 @@ public class ServicePoint {
 		return busyTime / (serverCount * totalTime);
 	}
 	public double getAverageQueueLength(double totalTime) {
-		return totalResponseTime / totalTime;
+		if (!Double.isFinite(totalTime) || totalTime <= 0) {
+			throw new IllegalArgumentException("Total time must be a positive number");
+		}
+		double queuePersonTime = totalQueueTime;
+
+		for (Customer customer : inService) {
+			queuePersonTime += customer.getServiceStartTime() - customer.getQueueJoinTime();
+		}
+
+		for (Customer customer : queue) {
+			queuePersonTime += totalTime - customer.getQueueJoinTime();
+		}
+		return queuePersonTime / totalTime;
 	}
 }

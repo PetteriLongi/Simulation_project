@@ -5,7 +5,7 @@ import simu.model.ServicePoint;
 
 public abstract class Engine extends Thread implements IEngine {  // NEW DEFINITIONS
 	private double simulationTime = 0;	// time when the simulation will be stopped
-	private long delay = 0;
+	private volatile long delay = 0;
 	private Clock clock;				// in order to simplify the code (clock.getClock() instead Clock.getInstance().getClock())
 	
 	protected EventList eventList;
@@ -51,6 +51,7 @@ public abstract class Engine extends Thread implements IEngine {  // NEW DEFINIT
 			clock.setTime(eventList.getNextTime());
 			runBEvents();
 			tryCEvents();
+			afterStep();
 		}
 		clock.setTime(simulationTime);
 		results();
@@ -85,6 +86,9 @@ public abstract class Engine extends Thread implements IEngine {  // NEW DEFINIT
 		} catch (InterruptedException e) {
 			e.printStackTrace();
 		}
+	}
+
+	protected void afterStep() {
 	}
 
 	protected boolean tryAdditionalCEvents() { // define protected, if you want to overwrite

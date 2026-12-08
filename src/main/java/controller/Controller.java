@@ -5,13 +5,19 @@ import simu.framework.IEngine;
 import simu.model.MyEngine;
 import view.ISimulatorUI;
 import simu.model.FestivalConfig;
+import simu.model.SimulationSnapshot;
 import java.io.IOException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 	private static final long MAX_DELAY_MILLIS = 5000;
 
 	private IEngine engine;
 	private ISimulatorUI ui;
+
+	private final AtomicReference<SimulationSnapshot> latestSnapshot = new AtomicReference<>();
+	private final AtomicBoolean updatePending = new AtomicBoolean(false);
 	
 	public Controller(ISimulatorUI ui) {
 		this.ui = ui;
@@ -72,19 +78,19 @@ public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 	
 	@Override
 	public void decreaseSpeed() { // hidastetaan moottorisäiettä
-		adjustDelay(1.10);
+		adjustDelay(5);
 	}
 
 	@Override
 	public void increaseSpeed() { // nopeutetaan moottorisäiettä
-		adjustDelay(0.90);
+		adjustDelay(-5);
 	}
 
-	private void adjustDelay(double factor) {
+	private void adjustDelay(long changeMillis) {
 		if (engine == null) {
 			return;
 		}
-		long adjustedDelay = Math.round(engine.getDelay() * factor);
+		long adjustedDelay = engine.getDelay() + changeMillis;
 		engine.setDelay(Math.max(0, Math.min(MAX_DELAY_MILLIS, adjustedDelay)));
 	}
 
@@ -93,7 +99,24 @@ public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 	 */
 	@Override
 	public void showEndTime(double time) {
-		Platform.runLater(()->ui.setEndingTime(time));
+		Platform.runLater(()-> {
+			ui.setEndingTime(time);
+			ui.setSimulationRunning(false);
+		});
+	}
+
+	@Override
+	public void updateView(SimulationSnapshot snapshot) {
+		latestSnapshot.set(snapshot);
+		if (updatePending.compareAndSet(false, true)) {
+			Platform.runLater(() -> {
+				updatePending.set(false);
+				SimulationSnapshot newest = latestSnapshot.get();
+				if (newest != null) {
+					ui.showSnapshot(newest);
+				}
+			});
+		}
 	}
 
 	@Override

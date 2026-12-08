@@ -19,6 +19,7 @@ public class Customer {
 	private double queueJoinTime;
 	/** Time when the visitor's current service started. */
 	private double serviceStartTime;
+	private BarProduct wantedProduct;
 
 	public Customer() {
 	    id = i++;
@@ -73,6 +74,14 @@ public class Customer {
 	}
 	public void setServiceStartTime(double serviceStartTime) {
 		this.serviceStartTime = serviceStartTime;
+	}
+
+	public BarProduct getWantedProduct() {
+		return wantedProduct;
+	}
+
+	public void setWantedProduct(BarProduct wantedProduct) {
+		this.wantedProduct = wantedProduct;
 	}
 	
 	public void reportResults() {

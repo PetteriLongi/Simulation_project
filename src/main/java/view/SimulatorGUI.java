@@ -33,6 +33,8 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	private TextField barServers;
 	private TextField toiletServers;
 
+	private BarPanel barPanel;
+
 	private Label results;
 	private Label timeLabel;
 	private Label delayLabel;
@@ -83,7 +85,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			startButton.setText("Start simulation");
 			startButton.setOnAction(event -> {
                 if (controller.startSimulation()) {
-                    startButton.setDisable(true);
+                    setSimulationRunning(true);
                 }
             });
 
@@ -175,11 +177,14 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	        grid.add(speedUpButton, 0, 8);
 	        grid.add(slowButton, 1, 8);
 	        
-	        display = new Visualisation2(400,200);
-			//display = new Visualisation2(400,200);
+	        display = new FestivalVisualisation(600, 410);
+
+	        barPanel = new BarPanel(600, 270);
+
+	        VBox rightSide = new VBox(10, (Canvas) display, barPanel);
 
 	        // Fill the box:
-	        hBox.getChildren().addAll(grid, (Canvas) display);
+	        hBox.getChildren().addAll(grid, rightSide);
 	        
 	        Scene scene = new Scene(hBox);
 	        primaryStage.setScene(scene);
@@ -212,6 +217,17 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	public void setEndingTime(double time) {
 		 DecimalFormat formatter = new DecimalFormat("#0.00");
 		 this.results.setText(formatter.format(time));
+	}
+
+	@Override 
+	public void setSimulationRunning(boolean running) {
+		startButton.setDisable(running);
+	}
+
+	@Override
+	public void showSnapshot(simu.model.SimulationSnapshot snapshot) {
+		display.showSnapshot(snapshot);
+		barPanel.showSnapshot(snapshot);
 	}
 
 	@Override
