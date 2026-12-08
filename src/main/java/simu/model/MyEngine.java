@@ -1,4 +1,4 @@
-﻿package simu.model;
+package simu.model;
 
 import controller.IControllerMtoV;
 import eduni.distributions.Negexp;

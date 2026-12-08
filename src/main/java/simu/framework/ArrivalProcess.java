@@ -1,4 +1,4 @@
-﻿package simu.framework;
+package simu.framework;
 import eduni.distributions.*;
 import simu.model.EventType;
 

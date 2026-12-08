@@ -1,4 +1,4 @@
-﻿package simu.model;
+package simu.model;
 
 public class Show {
     private final String name;

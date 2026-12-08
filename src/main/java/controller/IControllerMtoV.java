@@ -1,14 +1,10 @@
-﻿package controller;
+package controller;
 
 import simu.model.SimulationResults;
 
 
 public interface IControllerMtoV {
 		public void showEndTime(double time);
-		public void visualiseCustomer();
-		public void showSimulationResults(SimulationResults results);
+		default void showSimulationResults(SimulationResults results) {}
 		default void updateView(simu.model.SimulationSnapshot snapshot) {}
 }
-
-
-

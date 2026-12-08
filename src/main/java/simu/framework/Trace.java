@@ -1,4 +1,4 @@
-﻿package simu.framework;
+package simu.framework;
 
 public class Trace {
 	public enum Level { INFO, WAR, ERR }

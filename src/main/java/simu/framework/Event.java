@@ -1,4 +1,4 @@
-﻿package simu.framework;
+package simu.framework;
 
 public class Event implements Comparable<Event> {
 	private IEventType type;

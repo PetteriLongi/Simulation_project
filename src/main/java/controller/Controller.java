@@ -1,4 +1,4 @@
-﻿package controller;
+package controller;
 
 import javafx.application.Platform;
 import simu.framework.IEngine;

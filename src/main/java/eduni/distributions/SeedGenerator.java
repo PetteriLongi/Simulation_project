@@ -1,4 +1,4 @@
-﻿package eduni.distributions;
+package eduni.distributions;
 
 
 public class SeedGenerator implements DiscreteGenerator {

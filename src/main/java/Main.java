@@ -1,4 +1,4 @@
-﻿import view.SimulatorGUI;
+import view.SimulatorGUI;
 
 
 public final class Main {

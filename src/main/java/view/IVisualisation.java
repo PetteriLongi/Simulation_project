@@ -1,4 +1,4 @@
-﻿package view;
+package view;
 
 public interface IVisualisation {
 	public void clearDisplay();

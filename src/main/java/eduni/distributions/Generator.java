@@ -1,4 +1,4 @@
-﻿package eduni.distributions;
+package eduni.distributions;
 
 
 public abstract class Generator implements Seedable {
