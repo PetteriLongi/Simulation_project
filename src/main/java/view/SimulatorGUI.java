@@ -45,6 +45,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	private Label toiletServersLabel;
 	
 	private Button startButton;
+	private Button stopButton;
 	private Button slowButton;
 	private Button speedUpButton;
 
@@ -88,6 +89,13 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
                     setSimulationRunning(true);
                 }
             });
+
+			stopButton = new Button("Stop simulation");
+			stopButton.setDisable(true);
+			stopButton.setOnAction(event -> {
+				stopButton.setDisable(true);
+				controller.stopSimulation();
+			});
 
 			slowButton = new Button();
 			slowButton.setText("Slow down");
@@ -174,6 +182,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	        grid.add(results, 1, 6);
 
 	        grid.add(startButton,0, 7);
+	        grid.add(stopButton, 1, 7);
 	        grid.add(speedUpButton, 0, 8);
 	        grid.add(slowButton, 1, 8);
 	        
@@ -226,6 +235,13 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	}
 
 	@Override
+	public void showResults(simu.model.SimulationResults results) {
+		startButton.setDisable(false);
+		stopButton.setDisable(true);
+		ResultsWindow.show(results);
+	}
+
+	@Override
 	public IVisualisation getVisualisation() {
 		 return display;
 	}
@@ -267,6 +283,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	public void setSimulationRunning(boolean running) {
 		// Ensure we're on JavaFX thread (Controller calls this from engine thread via Platform.runLater)
 		startButton.setDisable(running);
+		stopButton.setDisable(!running);
 		// Optionally disable input fields during run
 		time.setDisable(running);
 		delay.setDisable(running);

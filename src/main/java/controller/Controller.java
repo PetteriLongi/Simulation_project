@@ -6,6 +6,7 @@ import simu.model.MyEngine;
 import view.ISimulatorUI;
 import simu.model.FestivalConfig;
 import simu.model.SimulationSnapshot;
+import simu.model.SimulationResults;
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -87,6 +88,13 @@ public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 	}
 	
 	@Override
+	public void stopSimulation() {
+		if (engine != null) {
+			engine.stopSimulation();
+		}
+	}
+
+	@Override
 	public void decreaseSpeed() { // hidastetaan moottorisäiettä
 		adjustDelay(5);
 	}
@@ -113,6 +121,11 @@ public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 			ui.setEndingTime(time);
 			ui.setSimulationRunning(false);
 		});
+	}
+
+	@Override
+	public void showResults(SimulationResults results) {
+		Platform.runLater(() -> ui.showResults(results));
 	}
 
 	@Override

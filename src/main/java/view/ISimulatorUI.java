@@ -13,6 +13,7 @@ public interface ISimulatorUI {
 	public void setEndingTime(double time);
 	void setSimulationRunning(boolean running);
 	void showSnapshot(simu.model.SimulationSnapshot snapshot);
+	void showResults(simu.model.SimulationResults results);
 	
 	// Controller requires
 	public IVisualisation getVisualisation();

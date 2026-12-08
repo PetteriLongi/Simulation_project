@@ -321,42 +321,10 @@ public class MyEngine extends Engine {
 	@Override
 	protected void results() {
 		double totalTime = Clock.getInstance().getTime();
-
-		String[] names = {"Entrance", "Bar", "Toilet"};
-		for (int i = 0; i < servicePoints.length; i++) {
-			ServicePoint point = servicePoints[i];
-			int served = point.getServedCount();
-			String label = names[i];
-			if (i == 1) { // only the bar shows its staff count
-				label = "Bar (staff: " + point.getServerCount() + ")";
-			}
-			if (served == 0) {
-				System.out.println(label + ": no visitors served");
-			} else {
-				double avgWait = point.getAverageWaitTime();        // Wq
-				double avgResponse = point.getAverageResponseTime(); // Ws
-				double avgQueueLen = point.getAverageQueueLength(totalTime);     // Nq
-				double avgSystemLen = point.getAverageSystemLength(totalTime);   // Ns
-				double utilization = point.getUtilization(totalTime);
-				double throughput = point.getThroughput(totalTime);
-
-				System.out.printf("%s: %d arrived, %d served%n", label, point.getArrivalCount(), served);
-				System.out.printf("   Utilization: %.2f | Throughput: %.2f /min%n", utilization, throughput);
-				System.out.printf("   Avg Wait (Wq): %.2f min | Avg Response (Ws): %.2f min%n", avgWait, avgResponse);
-				System.out.printf("   Avg Queue Len (Nq): %.2f | Avg System Len (Ns): %.2f | Max Queue: %d%n",
-						avgQueueLen, avgSystemLen, point.getMaxQueueLength());
-			}
-		}
-
-		System.out.println("Stage: " + stage.getAdmittedCount() + " admitted, " + stage.getReroutedCount() + " rejected");
-		System.out.println("   Peak attendance: " + stage.getPeakAttendance() + " / " + stage.getCapacity());
-		System.out.println("   Attendance per performance: " + stage.getAttendancePerPerformance());
-		int atGate = servicePoints[0].getQueueLength() + servicePoints[0].getBusyServers();
-		System.out.println(entrance.report(Clock.getInstance().getTime(), atGate));
-		System.out.println(stage.report(totalTime));
 		publishSnapshot();
-		System.out.println(barInventory.report(Clock.getInstance().getTime()));
 
-		controller.showEndTime(Clock.getInstance().getTime());
+		controller.showEndTime(totalTime);
+		SimulationReporter reporter = new SimulationReporter(servicePoints, entrance, stage, barInventory);
+		controller.showResults(reporter.buildResults(totalTime, isStopped(), exitedCount));
 	}
 }

@@ -7,15 +7,22 @@ import simu.framework.Trace;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MyEngineStageTest {
 
     private static class CapturingController implements IControllerMtoV {
         private final List<SimulationSnapshot> snapshots = new ArrayList<>();
+        private SimulationResults results;
 
         @Override
         public void showEndTime(double time) {}
+
+        @Override
+        public void showResults(SimulationResults results) {
+            this.results = results;
+        }
 
         @Override
         public void updateView(SimulationSnapshot snapshot) {
@@ -40,6 +47,11 @@ class MyEngineStageTest {
         assertShowDetails(controller.snapshots, 15.0, true, "opening", 45.0);
         assertShowDetails(controller.snapshots, 60.0, false, "band", 60.0);
         assertShowDetails(controller.snapshots, 990.0, false, "", 0.0);
+        assertEquals(1000.0, controller.results.time(), 1e-9);
+        assertEquals(0, controller.results.arrived());
+        assertEquals(3, controller.results.services().size());
+        assertTrue(controller.results.services().stream().allMatch(service -> service.served() == 0));
+        assertEquals(5, controller.results.shows().size());
     }
 
     private static void assertShowState(List<SimulationSnapshot> snapshots, double time, boolean expectedState) {

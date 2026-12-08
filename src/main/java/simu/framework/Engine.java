@@ -6,6 +6,7 @@ import simu.model.ServicePoint;
 public abstract class Engine implements IEngine {
 	private double simulationTime = 0;	// time when the simulation will be stopped
 	private volatile long delay = 0;
+	private volatile boolean stopRequested;
 	private Clock clock;				// in order to simplify the code (clock.getClock() instead Clock.getInstance().getClock())
 	
 	protected EventList eventList;
@@ -33,6 +34,16 @@ public abstract class Engine implements IEngine {
 	public long getDelay() {
 		return delay;
 	}
+
+	@Override
+	public void stopSimulation() {
+		stopRequested = true;
+	}
+
+	@Override
+	public boolean isStopped() {
+		return stopRequested;
+	}
 	
 	@Override
 	public void run() {
@@ -40,7 +51,7 @@ public abstract class Engine implements IEngine {
 		eventList.clear();
 		initialization(); // creating, e.g., the first event
 
-		while (!eventList.isEmpty()) {
+		while (!eventList.isEmpty() && !stopRequested) {
 			Event nextEvent = eventList.peek();
 
 			if (nextEvent.getTime() > simulationTime) {
@@ -48,12 +59,17 @@ public abstract class Engine implements IEngine {
 			}
 
 			delay(); // NEW
+			if (stopRequested) {
+				break;
+			}
 			clock.setTime(eventList.getNextTime());
 			runBEvents();
 			tryCEvents();
 			afterStep();
 		}
-		clock.setTime(simulationTime);
+		if (!stopRequested) {
+			clock.setTime(simulationTime);
+		}
 		results();
 	}
 	
