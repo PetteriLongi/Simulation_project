@@ -1,4 +1,4 @@
-package simu.model;
+﻿package simu.model;
 
 public enum VisitorState {
     DECISION,
@@ -7,3 +7,6 @@ public enum VisitorState {
     STAGE,
     EXITED
 }
+
+
+

@@ -1,4 +1,4 @@
-package controller;
+﻿package controller;
 
 import javafx.application.Platform;
 import simu.framework.IEngine;
@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
+public class Controller implements IControllerVtoM, IControllerMtoV {   
 	private static final long MAX_DELAY_MILLIS = 5000;
 
 	private IEngine engine;
@@ -23,7 +23,7 @@ public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 		this.ui = ui;
 	}
 
-	/* Engine control: */
+	
 	@Override
 	public boolean startSimulation() {
 		try {
@@ -63,14 +63,14 @@ public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 				throw new IllegalArgumentException("Toilet servers must be a positive integer.");
 			}
 
-			engine = new MyEngine(this, config, duration, expectedVisitors, entranceServers, barServers, toiletServers); // NEW
+			engine = new MyEngine(this, config, duration, expectedVisitors, entranceServers, barServers, toiletServers); 
 
 			engine.setSimulationTime(duration);
 			engine.setDelay(delay);
 			ui.getVisualisation().clearDisplay();
 			ui.setSimulationRunning(true);
 
-			// Run engine in a wrapper thread to re-enable UI when finished
+			
 			Thread simThread = new Thread(() -> {
 				try {
 					engine.run();
@@ -87,12 +87,12 @@ public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 	}
 	
 	@Override
-	public void decreaseSpeed() { // hidastetaan moottorisäiettä
+	public void decreaseSpeed() { 
 		adjustDelay(5);
 	}
 
 	@Override
-	public void increaseSpeed() { // nopeutetaan moottorisäiettä
+	public void increaseSpeed() { 
 		adjustDelay(-5);
 	}
 
@@ -104,9 +104,7 @@ public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 		engine.setDelay(Math.max(0, Math.min(MAX_DELAY_MILLIS, adjustedDelay)));
 	}
 
-	/* Simulation results passing to the UI
-	 * Because FX-UI updates come from engine thread, they need to be directed to the JavaFX thread
-	 */
+	
 	@Override
 	public void showEndTime(double time) {
 		Platform.runLater(()-> {
@@ -134,3 +132,6 @@ public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 		Platform.runLater(() -> ui.showSimulationResults(results));
 	}
 }
+
+
+

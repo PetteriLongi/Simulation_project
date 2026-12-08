@@ -1,9 +1,9 @@
-package view;
+﻿package view;
 
 import simu.model.SimulationResults;
 
 public interface ISimulatorUI {
-	// The Controller needs input which is passed to the Engine
+	
 	public double getTime();
 	public long getDelay();
 	int getExpectedVisitors();
@@ -11,16 +11,19 @@ public interface ISimulatorUI {
 	int getBarServers();
 	int getToiletServers();
 	
-	// Controller gives Engine produced results to the UI
+	
 	public void setEndingTime(double time);
 	void setSimulationRunning(boolean running);
 	void showSnapshot(simu.model.SimulationSnapshot snapshot);
 	
-	// Controller requires
+	
 	public IVisualisation getVisualisation();
 
 	void showError(String message);
 
-	// Final results
+	
 	void showSimulationResults(SimulationResults results);
 }
+
+
+

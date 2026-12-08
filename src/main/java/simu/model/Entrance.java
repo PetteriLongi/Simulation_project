@@ -1,4 +1,4 @@
-package simu.model;
+﻿package simu.model;
 
 import java.util.Locale;
 
@@ -15,8 +15,8 @@ public class Entrance {
     private int peakQueue;
     private int peakInside;
 
-    // The festival gate: opening hours, the limit for the queue and for the visitors inside
-    // -1 for no closing time, 0 for no queue limit or festival capacity
+    
+    
     public Entrance(double opens, double closes, int maxQueue, int festivalCapacity) { 
         if (!Double.isFinite(opens) || opens < 0) {
             throw new IllegalArgumentException("Entrance opening time must be non-negative.");
@@ -33,7 +33,7 @@ public class Entrance {
         this.festivalCapacity = festivalCapacity;
     }
 
-    // All the settings are optional. Without them the gate is always open and there are no limits.
+    
     public static Entrance fromConfig(FestivalConfig config) {
         double opens = config.has("entrance.opens") ? config.getNonNegativeDouble("entrance.opens") : 0;
         double closes = config.has("entrance.closes") ? config.getPositiveDouble("entrance.closes") : -1;
@@ -46,7 +46,7 @@ public class Entrance {
         return now >= opens && (closes < 0 || now < closes);
     }
 
-    // A visitor comes to the gate. Returns true if the visitor joins the queue.
+    
     public boolean arrive(double now, int queueLength) {
         arrived++;
         if (!isOpen(now)) {
@@ -60,7 +60,7 @@ public class Entrance {
         return true;
     }
 
-    // True if one more visitor fits into the festival.
+    
     public boolean hasRoom(int inside) {
         return festivalCapacity == 0 || inside < festivalCapacity;
     }
@@ -95,7 +95,7 @@ public class Entrance {
     public int getPeakQueue() { return peakQueue; }
     public int getPeakInside() { return peakInside; }
 
-    // waiting = visitors still at the gate (in the queue or being served)
+    
     public String report(double now, int waiting) {
         StringBuilder text = new StringBuilder();
         text.append(String.format(Locale.ROOT, "Entrance and arrivals (%.0f min)\n", now));
@@ -112,3 +112,6 @@ public class Entrance {
         return text.toString();
     }
 }
+
+
+

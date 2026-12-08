@@ -1,4 +1,4 @@
-package view;
+﻿package view;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -11,7 +11,7 @@ import simu.model.SimulationSnapshot;
 import simu.model.SimulationSnapshot.VisitorDot;
 import simu.model.SimulationSnapshot.Zone;
 
-// Draws the festival: every visitor is a dot
+
 public class FestivalVisualisation extends Canvas implements IVisualisation {
 
     private static final int BOX_W = 290;
@@ -102,7 +102,7 @@ public class FestivalVisualisation extends Canvas implements IVisualisation {
             setTarget(dot, visitor, place);
         }
 
-        // visitors that have left walk out to the left
+        
         for (Dot dot : dots.values()) {
             if (!dot.seen) {
                 dot.leaving = true;
@@ -141,7 +141,7 @@ public class FestivalVisualisation extends Canvas implements IVisualisation {
             dot.targetX = x + 8 + (place % STAGE_PER_ROW) * STEP;
             dot.targetY = y + 38 + row * STEP;
         } else if (visitor.waiting()) {
-            // the first in line is next to the serving box
+            
             int row = Math.min(place / QUEUE_PER_ROW, QUEUE_ROWS - 1);
             int right = x + BOX_W - SERVER_W - 15;
             dot.targetX = right - (place % QUEUE_PER_ROW) * STEP;
@@ -262,3 +262,6 @@ public class FestivalVisualisation extends Canvas implements IVisualisation {
         }
     }
 }
+
+
+

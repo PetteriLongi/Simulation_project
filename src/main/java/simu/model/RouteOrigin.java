@@ -1,4 +1,4 @@
-package simu.model;
+﻿package simu.model;
 
 public enum RouteOrigin {
     ENTRANCE,
@@ -6,3 +6,6 @@ public enum RouteOrigin {
     TOILET,
     STAGE
 }
+
+
+

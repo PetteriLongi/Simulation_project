@@ -1,22 +1,22 @@
-package simu.framework;
+﻿package simu.framework;
 
 import controller.IControllerMtoV;
 import simu.model.ServicePoint;
 
 public abstract class Engine implements IEngine {
-	private double simulationTime = 0;	// time when the simulation will be stopped
+	private double simulationTime = 0;	
 	private volatile long delay = 0;
-	private Clock clock;				// in order to simplify the code (clock.getClock() instead Clock.getInstance().getClock())
+	private Clock clock;				
 	
 	protected EventList eventList;
 	protected ServicePoint[] servicePoints;
-	protected IControllerMtoV controller; // NEW
+	protected IControllerMtoV controller; 
 
-	public Engine(IControllerMtoV controller) {	// NEW
-		this.controller = controller;  			// NEW
+	public Engine(IControllerMtoV controller) {	
+		this.controller = controller;  			
 		clock = Clock.getInstance();
 		eventList = new EventList();
-		/* Service Points are created in simu.model-package's class who is inheriting the Engine class */
+		
 	}
 
 	@Override
@@ -24,12 +24,12 @@ public abstract class Engine implements IEngine {
 		simulationTime = time;
 	}
 	
-	@Override // NEW
+	@Override 
 	public void setDelay(long time) {
 		this.delay = time;
 	}
 	
-	@Override // NEW
+	@Override 
 	public long getDelay() {
 		return delay;
 	}
@@ -38,7 +38,7 @@ public abstract class Engine implements IEngine {
 	public void run() {
 		clock.reset();
 		eventList.clear();
-		initialization(); // creating, e.g., the first event
+		initialization(); 
 
 		while (!eventList.isEmpty()) {
 			Event nextEvent = eventList.peek();
@@ -47,7 +47,7 @@ public abstract class Engine implements IEngine {
 				break;
 			}
 
-			delay(); // NEW
+			delay(); 
 			clock.setTime(eventList.getNextTime());
 			runBEvents();
 			tryCEvents();
@@ -63,7 +63,7 @@ public abstract class Engine implements IEngine {
 		}
 	}
 
-	private void tryCEvents() {    // define protected, if you want to overwrite
+	private void tryCEvents() {    
 		boolean eventExecuted;
 		do {
 			eventExecuted = false;
@@ -79,7 +79,7 @@ public abstract class Engine implements IEngine {
 		} while (eventExecuted);
 	}
 
-	private void delay() { // NEW
+	private void delay() { 
 		Trace.out(Trace.Level.INFO, "Delay " + delay);
 		try {
 			Thread.sleep(delay);
@@ -91,11 +91,14 @@ public abstract class Engine implements IEngine {
 	protected void afterStep() {
 	}
 
-	protected boolean tryAdditionalCEvents() { // define protected, if you want to overwrite
+	protected boolean tryAdditionalCEvents() { 
 		return false;
 	}
 
-	protected abstract void initialization(); 	// Defined in simu.model-package's class who is inheriting the Engine class
-	protected abstract void runEvent(Event t);	// Defined in simu.model-package's class who is inheriting the Engine class
-	protected abstract void results(); 			// Defined in simu.model-package's class who is inheriting the Engine class
+	protected abstract void initialization(); 	
+	protected abstract void runEvent(Event t);	
+	protected abstract void results(); 			
 }
+
+
+

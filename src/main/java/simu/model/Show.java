@@ -1,4 +1,4 @@
-package simu.model;
+﻿package simu.model;
 
 public class Show {
     private final String name;
@@ -77,3 +77,6 @@ public class Show {
         fullAt = -1;
     }
 }
+
+
+

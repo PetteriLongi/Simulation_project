@@ -1,4 +1,4 @@
-package simu.model;
+﻿package simu.model;
 
 import controller.IControllerMtoV;
 import eduni.distributions.Negexp;
@@ -26,11 +26,11 @@ public class MyEngine extends Engine {
 	private record StageRequest(Customer visitor, RouteOrigin origin) {}
 	private final List<StageRequest> stageRequests = new ArrayList<>();
 
-	// Results holder
+	
 	private SimulationResults simulationResults;
 
-	public MyEngine(IControllerMtoV controller, FestivalConfig config, double duration, int expectedVisitors, int entranceServers, int barServers, int toiletServers){ // NEW
-		super(controller); // NEW
+	public MyEngine(IControllerMtoV controller, FestivalConfig config, double duration, int expectedVisitors, int entranceServers, int barServers, int toiletServers){ 
+		super(controller); 
 		visitorRouter = new VisitorRouter(config);
 		barInventory = BarInventory.fromConfig(config, uniformGenerator::sample);
 		maxActivities = config.getPositiveInt("visitor.maxActivities");
@@ -51,27 +51,25 @@ public class MyEngine extends Engine {
 		servicePoints[2]=new ServicePoint(new Normal(config.getPositiveDouble("service.toilet.mean"), config.getPositiveDouble("service.toilet.variance")), eventList, EventType.TOILET_COMPLETE, toiletServers);
 	}
 
-<<<<<<< HEAD
-	// First arrival comes after the gate opens
+	
 	private void scheduleFirstArrival() {
 		if (arrivalProcess != null) {
 			arrivalProcess.generateNext(entrance.getOpens());
 		}
-=======
-	/** Returns the simulation results after a run completes. */
-	public SimulationResults getSimulationResults() {
-		return simulationResults;
->>>>>>> f2b32c4 (Add SimulationResults DTO and GUI results dialog)
 	}
 
-	// Schedules the next visitor arrival if the arrival process is defined
+	public SimulationResults getSimulationResults() {
+		return simulationResults;
+	}
+
+	
 	private void scheduleNextArrival() {
 		if (arrivalProcess != null) {
 			arrivalProcess.generateNext();
 		}
 	}
 
-	// visitor inside the festival: being served
+	
 	private int insideFestival() {
 		return servicePoints[0].getBusyServers() + entrance.getAdmitted() - exitedCount;
 	}
@@ -85,11 +83,11 @@ public class MyEngine extends Engine {
 		}
 	}
 
-	// Routes a visitor to the next destination based on the origin and whether stage visits are allowed
+	
 	private void routeVisitor(Customer visitor, RouteOrigin origin) {
 		routeVisitor(visitor, origin, stage.isPerformanceActive());
 	}
-	// Routes a visitor to the next destination based on the origin and whether stage visits are allowed
+	
 	private void routeVisitor(Customer visitor, RouteOrigin origin, boolean allowStage) {
 		visitor.setState(VisitorState.DECISION);
 		
@@ -120,14 +118,14 @@ public class MyEngine extends Engine {
 				throw new IllegalArgumentException("Invalid destination: " + destination);
 		}
 	}
-	// Completes the visit for a visitor, setting their state to EXITED and recording their removal time
+	
 	private void finishVisit(Customer visitor) {
 		visitor.setState(VisitorState.EXITED);
 		visitor.setRemovalTime(Clock.getInstance().getTime());
 		exitedCount++;
 		visitor.reportResults();
 	}
-	// Completes the service for a given service point and event, returning the customer associated with the service completion
+	
 	private Customer finishService(ServicePoint servicePoint, Event event) {
 		if (!(event instanceof ServiceCompletion completion)) {
 			throw new IllegalStateException("Event is not a ServiceCompletion event.");
@@ -242,7 +240,7 @@ public class MyEngine extends Engine {
 	}
 
 	@Override
-	protected void runEvent(Event event) {  // B phase events
+	protected void runEvent(Event event) {  
 
 		switch ((EventType)event.getType()){
 		case VISITOR_ARRIVAL:
@@ -250,7 +248,7 @@ public class MyEngine extends Engine {
 			scheduleNextArrival();
 			break;
 
-		case ENTRANCE_COMPLETE: // Entrance service completed
+		case ENTRANCE_COMPLETE: 
 			Customer admitted = finishService(servicePoints[0], event);
 			entrance.admit();
 			routeVisitor(admitted, RouteOrigin.ENTRANCE);
@@ -331,7 +329,7 @@ public class MyEngine extends Engine {
 	protected void results() {
 		double totalTime = Clock.getInstance().getTime();
 
-		// Build service point results
+		
 		String[] names = {"Entrance", "Bar", "Toilet"};
 		SimulationResults.ServicePointResults[] spResults = new SimulationResults.ServicePointResults[3];
 		String bottleneckName = "Entrance";
@@ -371,13 +369,13 @@ public class MyEngine extends Engine {
 			}
 			spResults[i] = spr;
 
-			// Track bottleneck (max average queue length)
+			
 			if (spr.avgQueueLength() > maxAvgQueue) {
 				maxAvgQueue = spr.avgQueueLength();
 				bottleneckName = label;
 			}
 
-			// Console output for debugging
+			
 			if (served == 0) {
 				System.out.println(label + ": no visitors served");
 			} else {
@@ -389,7 +387,7 @@ public class MyEngine extends Engine {
 			}
 		}
 
-		// Stage results
+		
 		SimulationResults.StageResults stageResults = new SimulationResults.StageResults(
 			stage.getAdmittedCount(),
 			stage.getReroutedCount(),
@@ -404,17 +402,17 @@ public class MyEngine extends Engine {
 		System.out.println("   Attendance per performance: " + stage.getAttendancePerPerformance());
 		System.out.println("   Rejected per performance: " + stage.getRejectedPerPerformance());
 
-		// Bar inventory results - try to get from barInventory if available
+		
 		SimulationResults.BarInventoryResults barInventoryResults = new SimulationResults.BarInventoryResults(
 			0, 0, 0, 0, 0, 0
 		);
-		// Note: If BarInventory class exists, extract real data here
+		
 
-		// Visitor stats (from Customer statics)
+		
 		int totalVisitors = Customer.getCompletedCustomerCount();
 		double avgVisitorTime = totalVisitors > 0 ? Customer.getAverageFestivalTime() : 0;
 
-		// Build final results
+		
 		simulationResults = new SimulationResults(
 			totalTime,
 			totalVisitors,
@@ -425,17 +423,20 @@ public class MyEngine extends Engine {
 			bottleneckName
 		);
 
-		// Their reporting (if classes exist)
+		
 		try {
-			// These may not exist in all versions - use reflection or check
-			// System.out.println(entrance.report(...));
-			// System.out.println(barInventory.report(...));
+			
+			
+			
 		} catch (Exception ignored) {}
 
-		// Pass to controller for GUI
+		
 		controller.showSimulationResults(simulationResults);
 		
-		// Also call their showEndTime for backward compatibility
+		
 		controller.showEndTime(totalTime);
 	}
 }
+
+
+

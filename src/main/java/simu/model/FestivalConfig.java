@@ -1,4 +1,4 @@
-package simu.model;
+﻿package simu.model;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -9,18 +9,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 
-// Reads settings from config/festival.properties and checks their values.
+
 public final class FestivalConfig {
-    // Stores all settings read from the file.
+    
     private final Properties properties;
 
     private FestivalConfig(Properties properties) {
         this.properties = properties;
     }
 
-    /** Loads the settings file from the project's config folder.
-     * @throws IOException if the file cannot be read
-     */
+    
     public static FestivalConfig load() throws IOException {
         Path path = Path.of("config", "festival.properties");
         Properties properties = new Properties();
@@ -41,11 +39,7 @@ public final class FestivalConfig {
         return value != null && !value.isBlank();
     }
 
-    /**
-     * Reads a decimal setting, such as a service-time value, and requires it to be greater than zero.
-     * @param key the setting's name in the file
-     * @return the setting as a decimal number
-     */
+    
     public double getPositiveDouble(String key) {
         String text = requiredValue(key);
         final double value;
@@ -63,11 +57,7 @@ public final class FestivalConfig {
         return value;
     }
 
-    /**
-     * Reads a decimal setting that can be zero but not negative.
-     * @param key the setting's name in the file
-     * @return the setting as a decimal number
-     */
+    
     public double getNonNegativeDouble(String key) {
         String text = requiredValue(key);
         final double value;
@@ -85,11 +75,7 @@ public final class FestivalConfig {
         return value;
     }
 
-    /**
-     * Reads a whole-number setting and requires it to be greater than zero.
-     * @param key the setting's name in the file
-     * @return the setting as a whole number
-     */
+    
     public int getPositiveInt(String key) {
         int value = parseInt(key);
 
@@ -100,11 +86,7 @@ public final class FestivalConfig {
         return value;
     }
 
-    /**
-     * Reads a whole-number setting that can be zero, but not negative.
-     * @param key the setting's name in the file
-     * @return the setting as a whole number
-     */
+    
     public int getNonNegativeInt(String key) {
         int value = parseInt(key);
 
@@ -115,11 +97,7 @@ public final class FestivalConfig {
         return value;
     }
 
-    /**
-     * Reads a probability: a decimal number from 0 to 1.
-     * @param key the setting's name in the file
-     * @return the setting as a decimal number
-     */
+    
     public double getProbability(String key) {
         String text = requiredValue(key);
         final double value;
@@ -137,11 +115,7 @@ public final class FestivalConfig {
         return value;
     }
 
-    /**
-     * Reads a comma-separated list, such as the bar's product ids.
-     * @param key the setting's name in the file
-     * @return the non-empty items without surrounding spaces
-     */
+    
     public List<String> getStringList(String key) {
         List<String> items = new ArrayList<>();
         for (String item : requiredValue(key).split(",")) {
@@ -158,11 +132,7 @@ public final class FestivalConfig {
         return items;
     }
 
-    /**
-     * Reads a whole-number setting that may be larger than an int, such as a random seed.
-     * @param key the setting's name in the file
-     * @return the setting as a long integer
-     */
+    
     public long getLong(String key) {
         String text = requiredValue(key);
 
@@ -173,7 +143,7 @@ public final class FestivalConfig {
         }
     }
 
-    // Reads a setting as a whole number.
+    
     private int parseInt(String key) {
         String text = requiredValue(key);
 
@@ -184,7 +154,7 @@ public final class FestivalConfig {
         }
     }
 
-    // Finds a setting and reports an error if it is missing or blank.
+    
     private String requiredValue(String key) {
         String value = properties.getProperty(key);
 
@@ -195,3 +165,5 @@ public final class FestivalConfig {
         return value.trim();
     }
 }
+
+

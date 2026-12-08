@@ -1,4 +1,4 @@
-package simu.framework;
+﻿package simu.framework;
 
 public class Clock {
 	private double time;
@@ -26,3 +26,6 @@ public class Clock {
 		time = 0;
 	}
 }
+
+
+

@@ -1,6 +1,6 @@
-package simu.model;
+﻿package simu.model;
 
-// A product in the bar, for example beer
+
 public class BarProduct {
     private final String name;
     private final int startStock;
@@ -15,9 +15,9 @@ public class BarProduct {
     private int deliveries;
     private boolean orderPending;
 
-    private double outOfStockSince = -1;  // -1 = in stock
+    private double outOfStockSince = -1;  
     private double outOfStockTime;
-    private double firstStockout = -1;    // -1 = has not run out
+    private double firstStockout = -1;    
 
     public BarProduct(String name, int startStock, int demandWeight) {
         if (name == null || name.isBlank()) {
@@ -91,3 +91,6 @@ public class BarProduct {
         }
     }
 }
+
+
+

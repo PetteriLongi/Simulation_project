@@ -1,4 +1,4 @@
-package simu.model;
+﻿package simu.model;
 
 import eduni.distributions.Uniform;
 import java.util.Map;
@@ -60,12 +60,12 @@ public class VisitorRouter {
 
         for (Map.Entry<VisitorState, Integer> entry : weights.entrySet()) {
             if(!allowStage && entry.getKey() == VisitorState.STAGE) {
-                continue; // Skip stage if not allowed
+                continue; 
             }
 
             int weight = entry.getValue();
             if (weight == 0) {
-                continue; // Skip zero-weight destinations
+                continue; 
             }
 
             lastPositiveDestination = entry.getKey();
@@ -102,3 +102,6 @@ public class VisitorRouter {
         }
     }
 }
+
+
+

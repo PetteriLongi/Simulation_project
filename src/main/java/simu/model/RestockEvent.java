@@ -1,4 +1,4 @@
-package simu.model;
+﻿package simu.model;
 
 import simu.framework.Event;
 
@@ -14,3 +14,6 @@ public final class RestockEvent extends Event {
         return product;
     }
 }
+
+
+

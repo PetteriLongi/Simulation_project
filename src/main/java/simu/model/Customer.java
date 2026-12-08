@@ -1,4 +1,4 @@
-package simu.model;
+﻿package simu.model;
 
 import simu.framework.Clock;
 import simu.framework.Trace;
@@ -12,9 +12,9 @@ public class Customer {
 	private static int completedCustomerCount = 0;
 	private VisitorState state = VisitorState.DECISION;
 	private int completedActivities = 0;
-	/** Time when the visitor joined the queue it is in now. */
+	
 	private double queueJoinTime;
-	/** Time when the visitor's current service started. */
+	
 	private double serviceStartTime;
 	private BarProduct wantedProduct;
 
@@ -46,12 +46,12 @@ public class Customer {
 		completedCustomerCount = 0;
 	}
 
-	/** Returns the number of visitors who completed their visit. */
+	
 	public static int getCompletedCustomerCount() {
 		return completedCustomerCount;
 	}
 
-	/** Returns the average time spent in festival for completed visitors. */
+	
 	public static double getAverageFestivalTime() {
 		return completedCustomerCount > 0 ? sum / completedCustomerCount : 0;
 	}
@@ -106,3 +106,5 @@ public class Customer {
 	}
 
 }
+
+

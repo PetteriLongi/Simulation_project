@@ -1,4 +1,4 @@
-package view;
+﻿package view;
 
 import java.text.DecimalFormat;
 import controller.*;
@@ -22,10 +22,10 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	private static final String DECIMAL_INPUT = "\\d*(\\.\\d*)?";
 	private static final String INTEGER_INPUT = "\\d*";
 
-	// Controller object (UI needs)
+	
 	private IControllerVtoM controller;
 
-	// UI Components:
+	
 	private TextField time;
 	private TextField delay;
 	private TextField expectedVisitors;
@@ -72,7 +72,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			return;
 		}
 		
-		// UI creation
+		
 		try {
 			primaryStage.setOnCloseRequest(t -> {
                 Platform.exit();
@@ -108,7 +108,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	        delayLabel = new Label("Delay:");
 	        delayLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
 	        delay = new TextField("7");
-	        delay.setPromptText("0–5000 ms");
+	        delay.setPromptText("0â€“5000 ms");
 	        delay.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
 	        delay.setPrefWidth(150);
 	        delay.setTextFormatter(new TextFormatter<String>(change ->
@@ -144,15 +144,15 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	        results.setPrefWidth(150);
 
 	        HBox hBox = new HBox();
-	        hBox.setPadding(new Insets(15, 12, 15, 12)); // margins up, right, bottom, left
-	        hBox.setSpacing(10);   // node distance 10 pixel
+	        hBox.setPadding(new Insets(15, 12, 15, 12)); 
+	        hBox.setSpacing(10);   
 	        
 	        GridPane grid = new GridPane();
 	        grid.setAlignment(Pos.CENTER);
 	        grid.setVgap(10);
 	        grid.setHgap(5);
 
-	        grid.add(timeLabel, 0, 0);   // column, row
+	        grid.add(timeLabel, 0, 0);   
 	        grid.add(time, 1, 0);
 
 			grid.add(expectedVisitorsLabel, 0, 1);
@@ -183,7 +183,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 	        VBox rightSide = new VBox(10, (Canvas) display, barPanel);
 
-	        // Fill the box:
+	        
 	        hBox.getChildren().addAll(grid, rightSide);
 	        
 	        Scene scene = new Scene(hBox);
@@ -194,7 +194,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		}
 	}
 
-	/* UI interface methods (controller calls) */
+	
 	@Override
 	public double getTime(){
 		try {
@@ -265,9 +265,9 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 	@Override
 	public void setSimulationRunning(boolean running) {
-		// Ensure we're on JavaFX thread (Controller calls this from engine thread via Platform.runLater)
+		
 		startButton.setDisable(running);
-		// Optionally disable input fields during run
+		
 		time.setDisable(running);
 		delay.setDisable(running);
 		expectedVisitors.setDisable(running);
@@ -282,17 +282,17 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		alert.setTitle("Simulation Results");
 		alert.setHeaderText("Festival Simulation Completed");
 		
-		// Build detailed content
+		
 		StringBuilder sb = new StringBuilder();
 		sb.append(String.format("Simulation Time: %.2f min%n", results.simulationEndTime()));
 		sb.append(String.format("Total Visitors: %d%n", results.totalVisitors()));
 		sb.append(String.format("Avg Time in Festival: %.2f min%n%n", results.avgVisitorTimeInFestival()));
 		
-		// Bottleneck
+		
 		sb.append("=== BOTTLENECK ===\n");
 		sb.append(results.bottleneckServicePoint()).append("\n\n");
 		
-		// Service Points
+		
 		sb.append("=== SERVICE POINTS ===\n");
 		for (var sp : results.servicePoints()) {
 			sb.append(String.format("%s:%n", sp.name()));
@@ -303,7 +303,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					sp.avgQueueLength(), sp.avgSystemLength(), sp.maxQueueLength()));
 		}
 		
-		// Stage
+		
 		var stage = results.stage();
 		sb.append("=== STAGE ===\n");
 		sb.append(String.format("Admitted: %d | Rejected: %d%n", stage.totalAdmitted(), stage.totalRejected()));
@@ -311,7 +311,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		sb.append("Attendance per performance: ").append(stage.attendancePerPerformance()).append("\n");
 		sb.append("Rejected per performance: ").append(stage.rejectedPerPerformance()).append("\n\n");
 		
-		// Bar Inventory
+		
 		var bar = results.barInventory();
 		sb.append("=== BAR INVENTORY ===\n");
 		sb.append(String.format("Initial Stock: %d%n", bar.initialStock()));
@@ -320,7 +320,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		sb.append(String.format("Replenishments: %d (threshold: %d, amount: %d)%n", 
 				bar.replenishmentCount(), bar.replenishmentThreshold(), bar.replenishmentAmount()));
 		
-		// Create a scrollable text area
+		
 		TextArea textArea = new TextArea(sb.toString());
 		textArea.setEditable(false);
 		textArea.setWrapText(true);
@@ -332,8 +332,11 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		alert.showAndWait();
 	}
 
-	/* JavaFX-application (UI) start-up */
+	
 	public static void main(String[] args) {
 		launch(args);
 	}
 }
+
+
+
