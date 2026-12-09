@@ -152,6 +152,7 @@ public class BarInventory {
     }
 
     public int getOrderAmount() { return orderAmount; }
+    public int getOrderLimit() { return orderLimit; }
     public double getDeliveryTime() { return deliveryTime; }
     public List<BarProduct> getProducts() { return products; }
 
