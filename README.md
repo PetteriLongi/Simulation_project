@@ -59,6 +59,24 @@ Edit [festival.properties](config/festival.properties) to change model settings:
 
 The console shows detailed trace messages during a run, including event delays, visitor arrivals, and stage activity. Each visitor who leaves also produces a line with the running average visit time. The GUI sets the trace level to `INFO`; the default level in the `Trace` helper is `ERR` for callers that do not configure tracing. The engine prints a final report with service-point queue and response statistics, stage attendance and turnaways, entrance counts, and bar demand and stock information.
 
+## Saving results and database setup
+
+When a simulation finishes, results are saved to MariaDB if a database connection is available. If MariaDB is not configured or not running, the simulator automatically falls back to saving the latest run as CSV files in `results/run_result.csv` and `results/service_point_result.csv`.
+
+To enable MariaDB storage locally:
+
+1. Run [schema.sql](database/schema.sql) once using a MariaDB admin/root account (this creates the `festival_simu` database and the `run_result` and `service_point_result` tables):
+   ```sh
+   mariadb -u root -p < database/schema.sql
+   ```
+2. Create a database user (for example `simu_user`) with `SELECT, INSERT, UPDATE, DELETE` privileges on `festival_simu.*`.
+3. Copy [db.properties.example](config/db.properties.example) to `config/db.properties` and fill in your MariaDB username and password. (`config/db.properties` and `results/` are gitignored so credentials and local runs are not committed.)
+
 ## Tests
 
-The project uses JUnit 5. In VS Code, run tests from the Testing view with the Java Test Runner. Tests cover engine event processing and reset behavior, entrance rules, stage schedules and capacity, configuration validation, and bar inventory and restocking. The test dependency is declared in [pom.xml](pom.xml).
+The project uses JUnit 5. The unit tests do not require a running MariaDB server.
+
+- **Command line:** run `mvn test` from the project root (`Simulation_project`).
+- **VS Code:** open the **Testing** view and run the suite with the Java Test Runner.
+
+Tests cover engine event processing and reset behavior, entrance rules, stage schedules and capacity, configuration validation, and bar inventory and restocking. The test dependency is declared in [pom.xml](pom.xml).
