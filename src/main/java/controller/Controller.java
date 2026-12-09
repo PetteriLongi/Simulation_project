@@ -134,7 +134,7 @@ public class Controller implements IControllerVtoM, IControllerMtoV {
 	public void showSimulationResults(simu.model.SimulationResults results) {
 		try {
 			fileStorage.save(results);
-			System.out.println("Simulation results saved to results/simulation_results.csv.");
+			System.out.println("Simulation results saved to results/run_result.csv and results/service_point_result.csv.");
 		} catch (Exception e) {
 			System.err.println("Could not save results to file: " + e.getMessage());
 		}
