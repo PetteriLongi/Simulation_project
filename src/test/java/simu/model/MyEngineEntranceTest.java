@@ -40,7 +40,7 @@ class MyEngineEntranceTest {
     private static MyEngine run(CapturingController controller, FestivalConfig config, double time,
                                 int visitors, int entranceServers) {
         Trace.setTraceLevel(Trace.Level.ERR);
-        MyEngine engine = new MyEngine(controller, config, time, visitors, entranceServers, 3, 3);
+        MyEngine engine = new MyEngine(controller, config, time, visitors, entranceServers, 3, 3, config.has("festival.capacity") ? config.getNonNegativeInt("festival.capacity") : 0, config.getPositiveInt("stage.capacity"));
         engine.setSimulationTime(time);
         engine.setDelay(0);
         engine.run();

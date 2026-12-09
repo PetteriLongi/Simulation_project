@@ -2,59 +2,25 @@ package simu.model;
 
 import java.util.List;
 
-
+// Final numbers of one run, shown in the results window
 public record SimulationResults(
-    
-    double simulationEndTime,
-    int totalVisitors,
-    double avgVisitorTimeInFestival,
+        double time,
+        boolean stopped,
+        int arrived,
+        int admitted,
+        int turnedAway,
+        int exited,
+        int peakQueue,
+        int peakInside,
+        List<ServiceStat> services,
+        List<SimulationSnapshot.ProductInfo> products,
+        int stageCapacity,
+        List<ShowStat> shows,
+        String consoleReport) {
 
-    
-    ServicePointResults[] servicePoints,
+    public record ServiceStat(String name, int servers, int served, double avgTime, double avgWait) {
+    }
 
-    
-    StageResults stage,
-
-    
-    BarInventoryResults barInventory,
-
-    
-    String bottleneckServicePoint
-) {
-
-    
-    public record ServicePointResults(
-        String name,
-        int arrivals,
-        int served,
-        double utilization,          
-        double throughput,           
-        double avgWaitTime,          
-        double avgResponseTime,      
-        double avgQueueLength,       
-        double avgSystemLength,      
-        int maxQueueLength
-    ) {}
-
-    
-    public record StageResults(
-        int totalAdmitted,
-        int totalRejected,
-        int peakAttendance,
-        int capacity,
-        List<Integer> attendancePerPerformance,
-        List<Integer> rejectedPerPerformance
-    ) {}
-
-    
-    public record BarInventoryResults(
-        int initialStock,
-        int totalSold,
-        int remainingStock,
-        int replenishmentCount,
-        int replenishmentThreshold,
-        int replenishmentAmount
-    ) {}
+    public record ShowStat(String name, int entered, int turnedAway, double fullAt, boolean finished) {
+    }
 }
-
-

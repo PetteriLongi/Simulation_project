@@ -14,6 +14,3 @@ public final class ShowEvent extends Event {
         return show;
     }
 }
-
-
-

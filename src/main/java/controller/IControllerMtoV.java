@@ -1,10 +1,8 @@
 package controller;
 
-import simu.model.SimulationResults;
-
-
+/* interface for the engine */
 public interface IControllerMtoV {
 		public void showEndTime(double time);
-		default void showSimulationResults(SimulationResults results) {}
+		default void showResults(simu.model.SimulationResults results) {}
 		default void updateView(simu.model.SimulationSnapshot snapshot) {}
 }

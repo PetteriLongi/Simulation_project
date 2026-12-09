@@ -30,7 +30,7 @@ class EntranceTest {
 
     @Test
     void optionalSettingsDefaultToAlwaysOpenAndUnlimited() {
-        Entrance entrance = Entrance.fromConfig(FestivalConfig.fromProperties(new Properties()));
+        Entrance entrance = Entrance.fromConfig(FestivalConfig.fromProperties(new Properties()), 0);
 
         assertTrue(entrance.isOpen(0));
         assertTrue(entrance.isOpen(100000));
@@ -45,7 +45,7 @@ class EntranceTest {
         properties.setProperty("entrance.closes", "900");
         properties.setProperty("entrance.maxQueue", "40");
         properties.setProperty("festival.capacity", "250");
-        Entrance entrance = Entrance.fromConfig(FestivalConfig.fromProperties(properties));
+        Entrance entrance = Entrance.fromConfig(FestivalConfig.fromProperties(properties), 250);
 
         assertEquals(30, entrance.getOpens(), 1e-9);
         assertEquals(900, entrance.getCloses(), 1e-9);
@@ -56,6 +56,6 @@ class EntranceTest {
 
         properties.setProperty("entrance.opens", "-1");
         assertThrows(IllegalArgumentException.class,
-                () -> Entrance.fromConfig(FestivalConfig.fromProperties(properties)));
+                () -> Entrance.fromConfig(FestivalConfig.fromProperties(properties), 250));
     }
 }

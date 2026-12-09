@@ -1,4 +1,5 @@
 package simu.framework;
+
 import eduni.distributions.*;
 import simu.model.EventType;
 
@@ -13,7 +14,8 @@ public class ArrivalProcess {
 		this.type = type;
 	}
 
-	
+	// The next arrival comes after the given time (used for the first arrival when
+	// the gate opens later)
 	public void generateNext(double from) {
 		eventList.add(new Event(type, from + generator.sample()));
 	}
@@ -24,6 +26,3 @@ public class ArrivalProcess {
 	}
 
 }
-
-
-

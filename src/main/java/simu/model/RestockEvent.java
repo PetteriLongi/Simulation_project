@@ -14,6 +14,3 @@ public final class RestockEvent extends Event {
         return product;
     }
 }
-
-
-

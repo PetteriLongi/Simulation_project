@@ -5,17 +5,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.DoubleSupplier;
 
-
+// Keeps track of the bar's products and their stock
 public class BarInventory {
     private final List<BarProduct> products;
     private final DoubleSupplier random;
     private final int orderLimit;
-    private final int orderAmount;           
+    private final int orderAmount; // 0 = no restocking
     private final double deliveryTime;
     private final double substituteChance;
 
     public BarInventory(List<BarProduct> products, DoubleSupplier random, int orderLimit,
-                        int orderAmount, double deliveryTime, double substituteChance) {
+            int orderAmount, double deliveryTime, double substituteChance) {
         if (products == null || products.isEmpty()) {
             throw new IllegalArgumentException("The bar needs at least one product.");
         }
@@ -85,7 +85,7 @@ public class BarInventory {
         return chosen;
     }
 
-    
+    // returns the product that was sold, null if nothing was sold
     public BarProduct serve(BarProduct wanted, double now) {
         if (wanted.getStock() > 0) {
             wanted.sellOne(now);
@@ -151,9 +151,17 @@ public class BarInventory {
         product.addStock(orderAmount, now);
     }
 
-    public int getOrderAmount() { return orderAmount; }
-    public double getDeliveryTime() { return deliveryTime; }
-    public List<BarProduct> getProducts() { return products; }
+    public int getOrderAmount() {
+        return orderAmount;
+    }
+
+    public double getDeliveryTime() {
+        return deliveryTime;
+    }
+
+    public List<BarProduct> getProducts() {
+        return products;
+    }
 
     public int getTotalDemand() {
         int total = 0;
@@ -253,6 +261,3 @@ public class BarInventory {
         return text.toString();
     }
 }
-
-
-

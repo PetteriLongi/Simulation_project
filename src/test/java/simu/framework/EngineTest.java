@@ -36,6 +36,20 @@ class EngineTest {
         assertEquals(List.of(3.0, 4.0), engine.completionTimes);
     }
 
+    @Test
+    void stopFinishesTheCurrentStepAndKeepsTheReachedSimulationTime() {
+        StoppableEngine engine = new StoppableEngine();
+        engine.setSimulationTime(10.0);
+        engine.setDelay(0);
+
+        engine.run();
+
+        assertEquals(List.of(1.0), engine.processedTimes);
+        assertEquals(1.0, Clock.getInstance().getTime(), 1e-9);
+        assertTrue(engine.isStopped());
+        assertTrue(engine.resultsCalled);
+    }
+
     private RunSummary runScenario() {
         Trace.setTraceLevel(Trace.Level.ERR);
         TestEngine engine = new TestEngine();
@@ -230,6 +244,37 @@ class EngineTest {
         @Override
         protected void runEvent(Event event) {
             throw new AssertionError("No event should be processed");
+        }
+
+        @Override
+        protected void results() {
+            resultsCalled = true;
+        }
+    }
+
+    private static class StoppableEngine extends Engine {
+        private final List<Double> processedTimes = new ArrayList<>();
+        private boolean resultsCalled;
+
+        StoppableEngine() {
+            super(new NoOpController());
+            servicePoints = new ServicePoint[0];
+        }
+
+        @Override
+        protected void initialization() {
+            eventList.add(new Event(EventType.VISITOR_ARRIVAL, 1.0));
+            eventList.add(new Event(EventType.VISITOR_ARRIVAL, 2.0));
+        }
+
+        @Override
+        protected void runEvent(Event event) {
+            processedTimes.add(Clock.getInstance().getTime());
+        }
+
+        @Override
+        protected void afterStep() {
+            stopSimulation();
         }
 
         @Override
