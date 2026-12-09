@@ -47,10 +47,15 @@ public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 			int entranceServers;
 			int barServers;
 			int toiletServers;
+			int festivalCapacity;
+			int stageCapacity;
+
 			try {
 				entranceServers = ui.getEntranceServers();
 				barServers = ui.getBarServers();
 				toiletServers = ui.getToiletServers();
+				festivalCapacity = ui.getFestivalCapacity();
+				stageCapacity = ui.getStageCapacity();
 			} catch (NumberFormatException e) {
 				throw new IllegalArgumentException("Server counts must be valid integers.");
 			}
@@ -63,8 +68,23 @@ public class Controller implements IControllerVtoM, IControllerMtoV {   // NEW
 			if (toiletServers <= 0) {
 				throw new IllegalArgumentException("Toilet servers must be a positive integer.");
 			}
+			if (festivalCapacity < 0) {
+				throw new IllegalArgumentException("Festival capacity must be a positive integer or a 0 for infinite.");
+			}
+			if (stageCapacity <= 0) {
+				throw new IllegalArgumentException("Stage capacity must be a positive integer.");
+			}
 
-			engine = new MyEngine(this, config, duration, expectedVisitors, entranceServers, barServers, toiletServers); // NEW
+			engine = new MyEngine(this, 
+				config, 
+				duration, 
+				expectedVisitors, 
+				entranceServers, 
+				barServers, 
+				toiletServers,
+				festivalCapacity,
+				stageCapacity
+			); 
 
 			engine.setSimulationTime(duration);
 			engine.setDelay(delay);

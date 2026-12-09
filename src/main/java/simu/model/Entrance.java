@@ -34,12 +34,11 @@ public class Entrance {
     }
 
     // All the settings are optional. Without them the gate is always open and there are no limits.
-    public static Entrance fromConfig(FestivalConfig config) {
+    public static Entrance fromConfig(FestivalConfig config, int festivalCapacity) {
         double opens = config.has("entrance.opens") ? config.getNonNegativeDouble("entrance.opens") : 0;
         double closes = config.has("entrance.closes") ? config.getPositiveDouble("entrance.closes") : -1;
         int maxQueue = config.has("entrance.maxQueue") ? config.getNonNegativeInt("entrance.maxQueue") : 0;
-        int capacity = config.has("festival.capacity") ? config.getNonNegativeInt("festival.capacity") : 0;
-        return new Entrance(opens, closes, maxQueue, capacity);
+        return new Entrance(opens, closes, maxQueue, festivalCapacity);
     }
 
     public boolean isOpen(double now) {

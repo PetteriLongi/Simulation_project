@@ -32,7 +32,7 @@ class MyEngineBarInventoryTest {
     void stockAndSalesBalanceAfterAFullRun() throws Exception {
         Trace.setTraceLevel(Trace.Level.ERR);
         CapturingController controller = new CapturingController();
-        MyEngine engine = new MyEngine(controller, FestivalConfig.load(), 600.0, 400, 2, 2, 3);
+        MyEngine engine = new MyEngine(controller, FestivalConfig.load(), 600.0, 400, 2, 2, 3, 0, 100);
         engine.setSimulationTime(600.0);
         engine.setDelay(0);
 
@@ -61,7 +61,7 @@ class MyEngineBarInventoryTest {
     void liveSnapshotsShowEveryVisitorInExactlyOnePlace() throws Exception {
         Trace.setTraceLevel(Trace.Level.ERR);
         CapturingController controller = new CapturingController();
-        MyEngine engine = new MyEngine(controller, FestivalConfig.load(), 300.0, 200, 2, 3, 3);
+        MyEngine engine = new MyEngine(controller, FestivalConfig.load(), 300.0, 200, 2, 3, 3, 0, 100);
         engine.setSimulationTime(300.0);
         engine.setDelay(0);
 

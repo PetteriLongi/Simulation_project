@@ -8,6 +8,8 @@ public interface ISimulatorUI {
 	int getEntranceServers();
 	int getBarServers();
 	int getToiletServers();
+	int getFestivalCapacity();
+	int getStageCapacity();
 	
 	// Controller gives Engine produced results to the UI
 	public void setEndingTime(double time);

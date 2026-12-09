@@ -26,13 +26,22 @@ public class MyEngine extends Engine {
 	private record StageRequest(Customer visitor, RouteOrigin origin) {}
 	private final List<StageRequest> stageRequests = new ArrayList<>();
 
-	public MyEngine(IControllerMtoV controller, FestivalConfig config, double duration, int expectedVisitors, int entranceServers, int barServers, int toiletServers){ // NEW
-		super(controller); // NEW
+	public MyEngine(IControllerMtoV controller, 
+		FestivalConfig config, 
+		double duration, 
+		int expectedVisitors, 
+		int entranceServers, 
+		int barServers, 
+		int toiletServers,
+		int festivalCapacity,
+		int stageCapacity) { 
+		
+		super(controller); 
 		visitorRouter = new VisitorRouter(config);
 		barInventory = BarInventory.fromConfig(config, uniformGenerator::sample);
 		maxActivities = config.getPositiveInt("visitor.maxActivities");
-		stage = Stage.fromConfig(config, duration);
-		entrance = Entrance.fromConfig(config);
+		stage = Stage.fromConfig(config, duration, stageCapacity);
+		entrance = Entrance.fromConfig(config, festivalCapacity);
 
 		long arrivalSeed = config.getLong("arrival.seed");
 

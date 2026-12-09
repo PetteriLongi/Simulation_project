@@ -34,7 +34,7 @@ class MyEngineStageTest {
     void configuredShowsStartAndEndAtTheirScheduledTimes() throws Exception {
         Trace.setTraceLevel(Trace.Level.ERR);
         CapturingController controller = new CapturingController();
-        MyEngine engine = new MyEngine(controller, FestivalConfig.load(), 1000.0, 0, 2, 2, 3);
+        MyEngine engine = new MyEngine(controller, FestivalConfig.load(), 1000.0, 0, 2, 2, 3, 0, 100);
         engine.setSimulationTime(1000.0);
         engine.setDelay(0);
 

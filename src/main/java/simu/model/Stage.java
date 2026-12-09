@@ -49,8 +49,7 @@ public class Stage {
         this.shows = sorted;
     }
 
-    public static Stage fromConfig(FestivalConfig config, double simulationTime) {
-        int capacity = config.getPositiveInt("stage.capacity");
+    public static Stage fromConfig(FestivalConfig config, double simulationTime, int capacity) {
         List<Show> shows = new ArrayList<>();
 
         if (config.has("stage.shows")) {

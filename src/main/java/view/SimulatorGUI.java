@@ -32,6 +32,8 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	private TextField entranceServers;
 	private TextField barServers;
 	private TextField toiletServers;
+	private TextField festivalCapacity;
+	private TextField stageCapacity;
 
 	private BarPanel barPanel;
 
@@ -63,11 +65,18 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		int entranceServerDefault;
 		int barServerDefault;
 		int toiletServerDefault;
+		int festivalCapacityDefault;
+		int stageCapacityDefault;
+
 		try {
 			FestivalConfig config = FestivalConfig.load();
 			entranceServerDefault = config.getPositiveInt("service.entrance.servers");
 			barServerDefault = config.getPositiveInt("service.bar.servers");
 			toiletServerDefault = config.getPositiveInt("service.toilet.servers");
+
+			festivalCapacityDefault = config.has("festival.capacity")
+				? config.getNonNegativeInt("festival.capacity") : 0;
+			stageCapacityDefault = config.getPositiveInt("stage.capacity");
 		} catch (IOException | IllegalArgumentException e) {
 			showError(e.getMessage());
 			return;
@@ -145,6 +154,14 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			toiletServers.setTextFormatter(new TextFormatter<String>(change ->
 				change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
 
+			festivalCapacity = new TextField(Integer.toString(festivalCapacityDefault));
+			festivalCapacity.setTextFormatter(new TextFormatter<String>(change ->
+				change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
+
+			stageCapacity = new TextField(Integer.toString(stageCapacityDefault));
+			stageCapacity.setTextFormatter(new TextFormatter<String>(change ->
+				change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
+
 	        resultLabel = new Label("Total time:");
 			resultLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
 	        results = new Label();
@@ -178,13 +195,19 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	        grid.add(toiletServersLabel, 0, 5);
 	        grid.add(toiletServers, 1, 5);
 
-	        grid.add(resultLabel, 0, 6);
-	        grid.add(results, 1, 6);
+			grid.add(new Label("Festival capacity:"), 0, 6);
+			grid.add(festivalCapacity, 1, 6);
 
-	        grid.add(startButton,0, 7);
-	        grid.add(stopButton, 1, 7);
-	        grid.add(speedUpButton, 0, 8);
-	        grid.add(slowButton, 1, 8);
+			grid.add(new Label("Stage capacity:"), 0, 7);
+			grid.add(stageCapacity, 1, 7);
+
+	        grid.add(resultLabel, 0, 8);
+	        grid.add(results, 1, 8);
+
+	        grid.add(startButton,0, 9);
+	        grid.add(stopButton, 1, 9);
+	        grid.add(speedUpButton, 0, 10);
+	        grid.add(slowButton, 1, 10);
 	        
 	        display = new FestivalVisualisation(600, 424);
 
@@ -280,6 +303,16 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	}
 
 	@Override
+	public int getFestivalCapacity() {
+		return Integer.parseInt(festivalCapacity.getText().trim());
+	}
+
+	@Override
+	public int getStageCapacity() {
+		return Integer.parseInt(stageCapacity.getText().trim());
+	}
+
+	@Override
 	public void setSimulationRunning(boolean running) {
 		// Ensure we're on JavaFX thread (Controller calls this from engine thread via Platform.runLater)
 		startButton.setDisable(running);
@@ -291,6 +324,8 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		entranceServers.setDisable(running);
 		barServers.setDisable(running);
 		toiletServers.setDisable(running);
+		festivalCapacity.setDisable(running);
+		stageCapacity.setDisable(running);
 	}
 
 	/* JavaFX-application (UI) start-up */

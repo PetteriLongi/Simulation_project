@@ -165,7 +165,7 @@ class StageTest {
         properties.setProperty("stage.show.two.start", "100");
         properties.setProperty("stage.show.two.duration", "45");
 
-        Stage stage = Stage.fromConfig(FestivalConfig.fromProperties(properties), 500);
+        Stage stage = Stage.fromConfig(FestivalConfig.fromProperties(properties), 500, 50);
 
         assertEquals(2, stage.getShows().size());
         assertEquals("one", stage.getShows().get(0).getName());
@@ -181,7 +181,7 @@ class StageTest {
         properties.setProperty("stage.showDuration", "20");
         properties.setProperty("stage.breakDuration", "10");
 
-        Stage stage = Stage.fromConfig(FestivalConfig.fromProperties(properties), 100);
+        Stage stage = Stage.fromConfig(FestivalConfig.fromProperties(properties), 100, 50);
 
         assertEquals(3, stage.getShows().size());
         assertEquals("show1", stage.getShows().get(0).getName());
@@ -195,7 +195,7 @@ class StageTest {
         properties.setProperty("stage.shows", "one");
 
         assertThrows(IllegalArgumentException.class,
-                () -> Stage.fromConfig(FestivalConfig.fromProperties(properties), 100));
+                () -> Stage.fromConfig(FestivalConfig.fromProperties(properties), 100, 50));
     }
 
     @Test
