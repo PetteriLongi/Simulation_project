@@ -9,6 +9,7 @@ import simu.model.SimulationSnapshot;
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import dao.DatabaseResultStorage;
 import dao.FileResultStorage;
 import dao.ResultStorage;
 
@@ -17,8 +18,8 @@ public class Controller implements IControllerVtoM, IControllerMtoV {
 
 	private IEngine engine;
 	private ISimulatorUI ui;
+	private final ResultStorage databaseStorage = new DatabaseResultStorage();
 	private final ResultStorage fileStorage = new FileResultStorage();
-
 	private final AtomicReference<SimulationSnapshot> latestSnapshot = new AtomicReference<>();
 	private final AtomicBoolean updatePending = new AtomicBoolean(false);
 	
@@ -132,15 +133,22 @@ public class Controller implements IControllerVtoM, IControllerMtoV {
 
 	@Override
 	public void showSimulationResults(simu.model.SimulationResults results) {
-		try {
-			fileStorage.save(results);
-			System.out.println("Simulation results saved to results/run_result.csv and results/service_point_result.csv.");
-		} catch (Exception e) {
-			System.err.println("Could not save results to file: " + e.getMessage());
-		}
+		saveResults(results);
 		Platform.runLater(() -> ui.showSimulationResults(results));
 	}
+
+	private void saveResults(simu.model.SimulationResults results) {
+		try {
+			databaseStorage.save(results);
+			System.out.println("Simulation results saved to MariaDB.");
+		} catch (Exception dbError) {
+			System.out.println("Database unavailable (" + dbError.getMessage() + "). Saving to file instead.");
+			try {
+				fileStorage.save(results);
+				System.out.println("Simulation results saved to CSV files in results/.");
+			} catch (Exception fileError) {
+				System.err.println("Could not save results to file: " + fileError.getMessage());
+			}
+		}
+	}
 }
-
-
-

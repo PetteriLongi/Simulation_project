@@ -17,6 +17,7 @@ import javafx.scene.text.*;
 
 import java.io.IOException;
 import simu.model.FestivalConfig;
+import datasource.MariaDbConnection;
 
 public class SimulatorGUI extends Application implements ISimulatorUI {
 	private static final String DECIMAL_INPUT = "\\d*(\\.\\d*)?";
@@ -75,6 +76,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		
 		try {
 			primaryStage.setOnCloseRequest(t -> {
+				MariaDbConnection.terminate();
                 Platform.exit();
                 System.exit(0);
             });
