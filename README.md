@@ -45,15 +45,28 @@ The engine processes a discrete-event simulation in three phases:
 
 After each event step, the engine publishes a `SimulationSnapshot` containing the current visitors, queue states, gate and show information, capacities, and bar data. The controller coalesces pending JavaFX updates so the view can display the latest state without scheduling one UI task for every arrival. The engine resets the event list and clock at the start of a run; model state is initialized for the new engine.
 
-## Configuration
+## User configuration
 
-Edit [festival.properties](config/festival.properties) to change model settings:
+Change these settings in the simulator window before starting a run. They apply to that run only:
 
-- `service.*` sets service-time distributions and default server counts. The default counts are copied into the UI and can be changed for each run.
-- `routing.*` sets relative destination weights. Weights are not percentages. Visitors can repeat activities up to `visitor.maxActivities`.
-- `entrance.*` sets gate opening and closing times and the entrance queue limit. A queue limit of `0` means unlimited. The gate rejects arrivals outside its opening hours.
-- `festival.capacity` sets the default Festival capacity in the UI. It must be zero or a positive whole number; `0` means unlimited. The value entered in the UI applies to that run.
-- `stage.capacity` sets the default Stage capacity in the UI. It must be a positive whole number. The value entered in the UI applies to that run. `stage.shows` lists named performances; each needs `stage.show.<name>.start` and `.duration` settings. Shows cannot overlap or touch. If `stage.shows` is absent, `stage.firstShowStart`, `stage.showDuration`, and `stage.breakDuration` define a repeated schedule.
+- **Simulation time** sets how long the model runs, in minutes.
+- **Expected visitors** controls the mean arrival interval. Arrivals are random, so the actual count can differ.
+- **Delay** controls how quickly simulation steps are shown, not simulated time. Set it to `0` to run as fast as possible.
+- **Entrance, Bar, and Toilet servers** set the number of servers at each service point. Each service point has one shared queue.
+- **Festival capacity** limits the number of visitors inside the festival. Set it to `0` for unlimited capacity.
+- **Stage capacity** limits the audience size and must be a positive whole number.
+
+The initial values for server counts and capacities come from the developer configuration below. Changing a value in the app does not edit the configuration file.
+
+## Dev configuration
+
+Developers can edit [festival.properties](config/festival.properties) to change defaults and simulation behavior that is not exposed as a user input:
+
+- `service.*.servers` sets the initial server counts shown in the app. `service.*.mean` and `service.*.variance` set service-time distributions.
+- `festival.capacity` and `stage.capacity` set the initial capacity values shown in the app. Users can override them for each run. Festival capacity `0` means unlimited; stage capacity must be positive.
+- `entrance.opens`, `entrance.closes`, and `entrance.maxQueue` set gate hours and the entrance queue limit. A queue limit of `0` means unlimited. The gate rejects arrivals outside its opening hours.
+- `routing.*` sets relative destination weights; weights are not percentages. `visitor.maxActivities` limits how many activities a visitor can complete.
+- `stage.shows` lists named performances; each needs `stage.show.<name>.start` and `.duration` settings. Shows cannot overlap or touch. If `stage.shows` is absent, `stage.firstShowStart`, `stage.showDuration`, and `stage.breakDuration` define a repeated schedule.
 - `bar.products` lists products. Each needs `bar.product.<name>.stock` and `.demandWeight` settings. Larger demand weights make a product more likely to be requested. `bar.restock.*` controls automatic restocking; set `bar.restock.amount=0` to disable it. `bar.substitution.probability` sets the chance that someone whose chosen product is out of stock accepts another available product.
 - `arrival.seed` seeds the visitor-arrival generator. Routing and product selection use separate random generators and are not currently seeded from this setting, so it does not make the entire run repeatable.
 
