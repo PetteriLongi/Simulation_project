@@ -27,8 +27,9 @@ The simulator's messages and final report appear in the console used by the Java
 2. Set **Expected visitors** to a whole number greater than or equal to zero. This controls the mean arrival interval: `simulation time / expected visitors`. Arrivals are random, so the actual count can differ.
 3. Set **Delay** in milliseconds. This controls the pause between simulation steps for display pacing, not the simulated minutes. `0` runs as fast as possible; the allowed range is 0 to 5000 ms.
 4. Set the number of **Entrance**, **Bar**, and **Toilet servers**. Each must be a positive whole number. Each service point has one shared waiting queue for its servers.
-5. Select **Start simulation**. The settings are disabled while the run is active. Use **Speed up** and **Slow down** to change the delay during a run.
-6. Watch the visitor and bar panels. When the run finishes, the time field is re-enabled and the final simulation time is shown beside **Total time**.
+5. Set **Festival capacity** and **Stage capacity**. Festival capacity must be zero or a positive whole number; `0` means unlimited. Stage capacity must be a positive whole number.
+6. Select **Start simulation**. The settings are disabled while the run is active. Use **Speed up** and **Slow down** to change the delay during a run.
+7. Watch the visitor and bar panels. When the run finishes, the time field is re-enabled and the final simulation time is shown beside **Total time**.
 
 The visitor view uses orange for queued visitors, green for visitors being served, and blue for stage attendees. It also shows the gate state, visitor counts, current or next show, and service capacities. The bar panel shows stock, demand, sales, stockouts, and deliveries.
 
@@ -50,8 +51,9 @@ Edit [festival.properties](config/festival.properties) to change model settings:
 
 - `service.*` sets service-time distributions and default server counts. The default counts are copied into the UI and can be changed for each run.
 - `routing.*` sets relative destination weights. Weights are not percentages. Visitors can repeat activities up to `visitor.maxActivities`.
-- `entrance.*` sets gate opening and closing times, the entrance queue limit, and optional festival capacity. A limit or capacity of `0` means unlimited. The gate rejects arrivals outside its opening hours.
-- `stage.capacity` sets audience capacity. `stage.shows` lists named performances; each needs `stage.show.<name>.start` and `.duration` settings. Shows cannot overlap or touch. If `stage.shows` is absent, `stage.firstShowStart`, `stage.showDuration`, and `stage.breakDuration` define a repeated schedule.
+- `entrance.*` sets gate opening and closing times and the entrance queue limit. A queue limit of `0` means unlimited. The gate rejects arrivals outside its opening hours.
+- `festival.capacity` sets the default Festival capacity in the UI. It must be zero or a positive whole number; `0` means unlimited. The value entered in the UI applies to that run.
+- `stage.capacity` sets the default Stage capacity in the UI. It must be a positive whole number. The value entered in the UI applies to that run. `stage.shows` lists named performances; each needs `stage.show.<name>.start` and `.duration` settings. Shows cannot overlap or touch. If `stage.shows` is absent, `stage.firstShowStart`, `stage.showDuration`, and `stage.breakDuration` define a repeated schedule.
 - `bar.products` lists products. Each needs `bar.product.<name>.stock` and `.demandWeight` settings. Larger demand weights make a product more likely to be requested. `bar.restock.*` controls automatic restocking; set `bar.restock.amount=0` to disable it. `bar.substitution.probability` sets the chance that someone whose chosen product is out of stock accepts another available product.
 - `arrival.seed` seeds the visitor-arrival generator. Routing and product selection use separate random generators and are not currently seeded from this setting, so it does not make the entire run repeatable.
 
