@@ -9,12 +9,15 @@ import simu.model.SimulationSnapshot;
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import dao.FileResultStorage;
+import dao.ResultStorage;
 
 public class Controller implements IControllerVtoM, IControllerMtoV {   
 	private static final long MAX_DELAY_MILLIS = 5000;
 
 	private IEngine engine;
 	private ISimulatorUI ui;
+	private final ResultStorage fileStorage = new FileResultStorage();
 
 	private final AtomicReference<SimulationSnapshot> latestSnapshot = new AtomicReference<>();
 	private final AtomicBoolean updatePending = new AtomicBoolean(false);
@@ -129,6 +132,12 @@ public class Controller implements IControllerVtoM, IControllerMtoV {
 
 	@Override
 	public void showSimulationResults(simu.model.SimulationResults results) {
+		try {
+			fileStorage.save(results);
+			System.out.println("Simulation results saved to results/simulation_results.csv.");
+		} catch (Exception e) {
+			System.err.println("Could not save results to file: " + e.getMessage());
+		}
 		Platform.runLater(() -> ui.showSimulationResults(results));
 	}
 }

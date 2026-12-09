@@ -403,8 +403,25 @@ public class MyEngine extends Engine {
 		System.out.println("   Rejected per performance: " + stage.getRejectedPerPerformance());
 
 		
+		int initialStock = 0;
+		int totalSold = 0;
+		int remainingStock = 0;
+		int replenishmentCount = 0;
+
+		for (BarProduct product : barInventory.getProducts()) {
+			initialStock += product.getStartStock();
+			totalSold += product.getSold();
+			remainingStock += product.getStock();
+			replenishmentCount += product.getDeliveries();
+		}
+
 		SimulationResults.BarInventoryResults barInventoryResults = new SimulationResults.BarInventoryResults(
-			0, 0, 0, 0, 0, 0
+			initialStock,
+			totalSold,
+			remainingStock,
+			replenishmentCount,
+			barInventory.getOrderLimit(),
+			barInventory.getOrderAmount()
 		);
 		
 

@@ -1,2 +1,4 @@
 /target/
 *.class
+results/
+config/db.properties
