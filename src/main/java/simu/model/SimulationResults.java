@@ -18,7 +18,9 @@ public record SimulationResults(
         List<ShowStat> shows,
         String consoleReport) {
 
-    public record ServiceStat(String name, int servers, int served, double avgTime, double avgWait) {}
+    public record ServiceStat(String name, int servers, int served, double avgTime, double avgWait) {
+    }
 
-    public record ShowStat(String name, int entered, int turnedAway, double fullAt, boolean finished) {}
+    public record ShowStat(String name, int entered, int turnedAway, double fullAt, boolean finished) {
+    }
 }

@@ -43,7 +43,7 @@ public class FestivalVisualisation extends Canvas implements IVisualisation {
         Color color;
     }
 
-    private static final String[] BOX_NAMES = {"Entrance", "Bar", "Toilet", "Stage"};
+    private static final String[] BOX_NAMES = { "Entrance", "Bar", "Toilet", "Stage" };
     private static final double ROCKET_SECONDS = 1.1;
     private static final double LAUNCH_GAP = 0.35; // Seconds between each rocket launch
     private static final double FADE_SECONDS = 0.4; // How fast the box fades in after the fireworks
@@ -55,7 +55,7 @@ public class FestivalVisualisation extends Canvas implements IVisualisation {
             Color.DARKVIOLET, Color.DODGERBLUE, Color.LIMEGREEN, Color.DARKTURQUOISE
     };
 
-    private final boolean[] boxShown = {true, true, true, true};
+    private final boolean[] boxShown = { true, true, true, true };
     private final long[] launchAt = new long[4];
     private final double[] launchX = new double[4];
     private final long[] shownAt = new long[4];

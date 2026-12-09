@@ -15,9 +15,9 @@ public class BarProduct {
     private int deliveries;
     private boolean orderPending;
 
-    private double outOfStockSince = -1;  // -1 = in stock
+    private double outOfStockSince = -1; // -1 = in stock
     private double outOfStockTime;
-    private double firstStockout = -1;    // -1 = has not run out
+    private double firstStockout = -1; // -1 = has not run out
 
     public BarProduct(String name, int startStock, int demandWeight) {
         if (name == null || name.isBlank()) {
@@ -37,19 +37,53 @@ public class BarProduct {
         }
     }
 
-    public String getName() { return name; }
-    public int getStartStock() { return startStock; }
-    public int getDemandWeight() { return demandWeight; }
-    public int getStock() { return stock; }
-    public int getDemand() { return demand; }
-    public int getSold() { return sold; }
-    public int getSubstituteSales() { return substituteSales; }
-    public int getUnmet() { return unmet; }
-    public int getLost() { return lost; }
-    public int getDeliveries() { return deliveries; }
-    public boolean isOrderPending() { return orderPending; }
+    public String getName() {
+        return name;
+    }
 
-    public double getFirstStockout() { return firstStockout; }
+    public int getStartStock() {
+        return startStock;
+    }
+
+    public int getDemandWeight() {
+        return demandWeight;
+    }
+
+    public int getStock() {
+        return stock;
+    }
+
+    public int getDemand() {
+        return demand;
+    }
+
+    public int getSold() {
+        return sold;
+    }
+
+    public int getSubstituteSales() {
+        return substituteSales;
+    }
+
+    public int getUnmet() {
+        return unmet;
+    }
+
+    public int getLost() {
+        return lost;
+    }
+
+    public int getDeliveries() {
+        return deliveries;
+    }
+
+    public boolean isOrderPending() {
+        return orderPending;
+    }
+
+    public double getFirstStockout() {
+        return firstStockout;
+    }
 
     public double getOutOfStockTime(double now) {
         if (outOfStockSince >= 0) {
@@ -76,10 +110,21 @@ public class BarProduct {
         }
     }
 
-    void addSubstituteSale() { substituteSales++; }
-    void addUnmet() { unmet++; }
-    void addLost() { lost++; }
-    void setOrderPending(boolean pending) { orderPending = pending; }
+    void addSubstituteSale() {
+        substituteSales++;
+    }
+
+    void addUnmet() {
+        unmet++;
+    }
+
+    void addLost() {
+        lost++;
+    }
+
+    void setOrderPending(boolean pending) {
+        orderPending = pending;
+    }
 
     void addStock(int amount, double now) {
         orderPending = false;

@@ -69,7 +69,8 @@ public final class ResultsWindow {
 
 		int hours = (int) (r.time() / 60);
 		int minutes = (int) Math.round(r.time() % 60);
-		Label time = new Label(String.format(Locale.ROOT, "Simulated time: %.0f min (%d h %d min)", r.time(), hours, minutes));
+		Label time = new Label(
+				String.format(Locale.ROOT, "Simulated time: %.0f min (%d h %d min)", r.time(), hours, minutes));
 		time.setTextFill(javafx.scene.paint.Color.WHITE);
 		time.setFont(Font.font("Tahoma", 14));
 
@@ -115,7 +116,8 @@ public final class ResultsWindow {
 			String detail = s.served() == 0 ? "no visitors served"
 					: String.format(Locale.ROOT, "%d served, wait %.1f min", s.served(), s.avgWait());
 			// whole bar = average time at the point, orange part = waiting
-			rows.getChildren().add(row(s.name(), twoPartBar(s.avgTime() / longest, s.avgWait() / longest, BLUE, ORANGE), detail));
+			rows.getChildren()
+					.add(row(s.name(), twoPartBar(s.avgTime() / longest, s.avgWait() / longest, BLUE, ORANGE), detail));
 		}
 		Label note = small("Whole bar = average time spent at the service point, orange part = waiting in the queue");
 		rows.getChildren().add(note);
@@ -135,8 +137,10 @@ public final class ResultsWindow {
 			if (p.unmet() > 0) {
 				detail += "  \u2022 ran out";
 			}
-			rows.getChildren().add(row(p.name(), twoPartBar((double) p.demand() / biggest, (double) p.sold() / biggest, GREY, GREEN),
-					detail));
+			rows.getChildren()
+					.add(row(p.name(),
+							twoPartBar((double) p.demand() / biggest, (double) p.sold() / biggest, GREY, GREEN),
+							detail));
 		}
 		rows.getChildren().add(small("Grey = demand, green = sold"
 				+ (unmet > 0 ? ". Some drinks ran out of stock." : ". Nothing ran out of stock.")));
@@ -159,7 +163,8 @@ public final class ResultsWindow {
 				detail += "  \u2022 still on";
 			}
 			String color = s.turnedAway() > 0 ? RED : BLUE;
-			rows.getChildren().add(row(s.name(), twoPartBar(Math.min(1.0, (double) s.entered() / cap), 0, color, color), detail));
+			rows.getChildren()
+					.add(row(s.name(), twoPartBar(Math.min(1.0, (double) s.entered() / cap), 0, color, color), detail));
 		}
 		return rows;
 	}
@@ -175,7 +180,8 @@ public final class ResultsWindow {
 		return box;
 	}
 
-	// grey track with two bars on top of it, both values are 0..1 of the track width
+	// grey track with two bars on top of it, both values are 0..1 of the track
+	// width
 	private static Region twoPartBar(double back, double front, String backColor, String frontColor) {
 		Region track = new Region();
 		track.setMinSize(TRACK_WIDTH, 14);

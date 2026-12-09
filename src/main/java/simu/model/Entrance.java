@@ -15,14 +15,16 @@ public class Entrance {
     private int peakQueue;
     private int peakInside;
 
-    // The festival gate: opening hours, the limit for the queue and for the visitors inside
+    // The festival gate: opening hours, the limit for the queue and for the
+    // visitors inside
     // -1 for no closing time, 0 for no queue limit or festival capacity
-    public Entrance(double opens, double closes, int maxQueue, int festivalCapacity) { 
+    public Entrance(double opens, double closes, int maxQueue, int festivalCapacity) {
         if (!Double.isFinite(opens) || opens < 0) {
             throw new IllegalArgumentException("Entrance opening time must be non-negative.");
         }
         if (!Double.isFinite(closes) || closes < -1 || (closes >= 0 && closes <= opens)) {
-            throw new IllegalArgumentException("Entrance closing time must be after opening time, or -1 for no closing time.");
+            throw new IllegalArgumentException(
+                    "Entrance closing time must be after opening time, or -1 for no closing time.");
         }
         if (maxQueue < 0 || festivalCapacity < 0) {
             throw new IllegalArgumentException("Queue limit and festival capacity cannot be negative.");
@@ -33,7 +35,8 @@ public class Entrance {
         this.festivalCapacity = festivalCapacity;
     }
 
-    // All the settings are optional. Without them the gate is always open and there are no limits.
+    // All the settings are optional. Without them the gate is always open and there
+    // are no limits.
     public static Entrance fromConfig(FestivalConfig config, int festivalCapacity) {
         double opens = config.has("entrance.opens") ? config.getNonNegativeDouble("entrance.opens") : 0;
         double closes = config.has("entrance.closes") ? config.getPositiveDouble("entrance.closes") : -1;
@@ -82,17 +85,49 @@ public class Entrance {
         peakInside = 0;
     }
 
-    public double getOpens() { return opens; }
-    public double getCloses() { return closes; }
-    public int getMaxQueue() { return maxQueue; }
-    public int getFestivalCapacity() { return festivalCapacity; }
-    public int getArrived() { return arrived; }
-    public int getTurnedAwayClosed() { return turnedAwayClosed; }
-    public int getTurnedAwayQueue() { return turnedAwayQueue; }
-    public int getTurnedAway() { return turnedAwayClosed + turnedAwayQueue; }
-    public int getAdmitted() { return admitted; }
-    public int getPeakQueue() { return peakQueue; }
-    public int getPeakInside() { return peakInside; }
+    public double getOpens() {
+        return opens;
+    }
+
+    public double getCloses() {
+        return closes;
+    }
+
+    public int getMaxQueue() {
+        return maxQueue;
+    }
+
+    public int getFestivalCapacity() {
+        return festivalCapacity;
+    }
+
+    public int getArrived() {
+        return arrived;
+    }
+
+    public int getTurnedAwayClosed() {
+        return turnedAwayClosed;
+    }
+
+    public int getTurnedAwayQueue() {
+        return turnedAwayQueue;
+    }
+
+    public int getTurnedAway() {
+        return turnedAwayClosed + turnedAwayQueue;
+    }
+
+    public int getAdmitted() {
+        return admitted;
+    }
+
+    public int getPeakQueue() {
+        return peakQueue;
+    }
+
+    public int getPeakInside() {
+        return peakInside;
+    }
 
     // waiting = visitors still at the gate (in the queue or being served)
     public String report(double now, int waiting) {

@@ -18,7 +18,9 @@ public final class FestivalConfig {
         this.properties = properties;
     }
 
-    /** Loads the settings file from the project's config folder.
+    /**
+     * Loads the settings file from the project's config folder.
+     * 
      * @throws IOException if the file cannot be read
      */
     public static FestivalConfig load() throws IOException {
@@ -42,7 +44,9 @@ public final class FestivalConfig {
     }
 
     /**
-     * Reads a decimal setting, such as a service-time value, and requires it to be greater than zero.
+     * Reads a decimal setting, such as a service-time value, and requires it to be
+     * greater than zero.
+     * 
      * @param key the setting's name in the file
      * @return the setting as a decimal number
      */
@@ -65,6 +69,7 @@ public final class FestivalConfig {
 
     /**
      * Reads a decimal setting that can be zero but not negative.
+     * 
      * @param key the setting's name in the file
      * @return the setting as a decimal number
      */
@@ -87,6 +92,7 @@ public final class FestivalConfig {
 
     /**
      * Reads a whole-number setting and requires it to be greater than zero.
+     * 
      * @param key the setting's name in the file
      * @return the setting as a whole number
      */
@@ -102,6 +108,7 @@ public final class FestivalConfig {
 
     /**
      * Reads a whole-number setting that can be zero, but not negative.
+     * 
      * @param key the setting's name in the file
      * @return the setting as a whole number
      */
@@ -117,6 +124,7 @@ public final class FestivalConfig {
 
     /**
      * Reads a probability: a decimal number from 0 to 1.
+     * 
      * @param key the setting's name in the file
      * @return the setting as a decimal number
      */
@@ -139,6 +147,7 @@ public final class FestivalConfig {
 
     /**
      * Reads a comma-separated list, such as the bar's product ids.
+     * 
      * @param key the setting's name in the file
      * @return the non-empty items without surrounding spaces
      */
@@ -159,7 +168,9 @@ public final class FestivalConfig {
     }
 
     /**
-     * Reads a whole-number setting that may be larger than an int, such as a random seed.
+     * Reads a whole-number setting that may be larger than an int, such as a random
+     * seed.
+     * 
      * @param key the setting's name in the file
      * @return the setting as a long integer
      */

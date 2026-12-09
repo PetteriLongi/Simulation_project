@@ -19,8 +19,8 @@ public class Customer {
 	private BarProduct wantedProduct;
 
 	public Customer() {
-	    id = i++;
-	    
+		id = i++;
+
 		arrivalTime = Clock.getInstance().getTime();
 		Trace.out(Trace.Level.INFO, "New customer #" + id + " arrived at  " + arrivalTime);
 	}
@@ -40,35 +40,45 @@ public class Customer {
 	public void setArrivalTime(double arrivalTime) {
 		this.arrivalTime = arrivalTime;
 	}
+
 	public static void resetForNewRun() {
 		i = 1;
 		sum = 0;
 		completedCustomerCount = 0;
 	}
+
 	public int getId() {
 		return id;
 	}
+
 	public VisitorState getState() {
 		return state;
 	}
+
 	public void setState(VisitorState state) {
 		this.state = state;
 	}
+
 	public int getCompletedActivities() {
 		return completedActivities;
 	}
+
 	public void recordCompletedActivity() {
 		completedActivities++;
 	}
+
 	public double getQueueJoinTime() {
 		return queueJoinTime;
 	}
+
 	public void setQueueJoinTime(double queueJoinTime) {
 		this.queueJoinTime = queueJoinTime;
 	}
+
 	public double getServiceStartTime() {
 		return serviceStartTime;
 	}
+
 	public void setServiceStartTime(double serviceStartTime) {
 		this.serviceStartTime = serviceStartTime;
 	}
@@ -80,12 +90,12 @@ public class Customer {
 	public void setWantedProduct(BarProduct wantedProduct) {
 		this.wantedProduct = wantedProduct;
 	}
-	
+
 	public void reportResults() {
 		Trace.out(Trace.Level.INFO, "\nCustomer " + id + " ready! ");
-		Trace.out(Trace.Level.INFO, "Customer "   + id + " arrived: " + arrivalTime);
-		Trace.out(Trace.Level.INFO,"Customer "    + id + " removed: " + removalTime);
-		Trace.out(Trace.Level.INFO,"Customer "    + id + " stayed: "  + (removalTime - arrivalTime));
+		Trace.out(Trace.Level.INFO, "Customer " + id + " arrived: " + arrivalTime);
+		Trace.out(Trace.Level.INFO, "Customer " + id + " removed: " + removalTime);
+		Trace.out(Trace.Level.INFO, "Customer " + id + " stayed: " + (removalTime - arrivalTime));
 
 		sum += removalTime - arrivalTime;
 		completedCustomerCount++;

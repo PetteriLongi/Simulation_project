@@ -5,7 +5,7 @@ import java.util.List;
 
 /** Builds the console report and result data for a completed simulation. */
 public final class SimulationReporter {
-    private static final String[] SERVICE_NAMES = {"Entrance", "Bar", "Toilet"};
+    private static final String[] SERVICE_NAMES = { "Entrance", "Bar", "Toilet" };
 
     private final ServicePoint[] servicePoints;
     private final Entrance entrance;
@@ -13,7 +13,7 @@ public final class SimulationReporter {
     private final BarInventory barInventory;
 
     public SimulationReporter(ServicePoint[] servicePoints, Entrance entrance, Stage stage,
-                              BarInventory barInventory) {
+            BarInventory barInventory) {
         this.servicePoints = servicePoints;
         this.entrance = entrance;
         this.stage = stage;

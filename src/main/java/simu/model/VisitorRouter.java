@@ -7,33 +7,28 @@ public class VisitorRouter {
     private final Uniform uniformGenerator = new Uniform(0.0, 1.0);
     private final Map<RouteOrigin, Map<VisitorState, Integer>> routingWeights;
 
-    public VisitorRouter(FestivalConfig config) { 
+    public VisitorRouter(FestivalConfig config) {
         routingWeights = Map.of(
                 RouteOrigin.ENTRANCE, Map.of(
                         VisitorState.BAR, config.getNonNegativeInt("routing.entrance.bar"),
                         VisitorState.TOILET, config.getNonNegativeInt("routing.entrance.toilet"),
                         VisitorState.EXITED, config.getNonNegativeInt("routing.entrance.exited"),
-                        VisitorState.STAGE, config.getNonNegativeInt("routing.entrance.stage")
-                ),
+                        VisitorState.STAGE, config.getNonNegativeInt("routing.entrance.stage")),
                 RouteOrigin.BAR, Map.of(
                         VisitorState.BAR, config.getNonNegativeInt("routing.bar.bar"),
                         VisitorState.TOILET, config.getNonNegativeInt("routing.bar.toilet"),
                         VisitorState.EXITED, config.getNonNegativeInt("routing.bar.exited"),
-                        VisitorState.STAGE, config.getNonNegativeInt("routing.bar.stage")
-                ),
+                        VisitorState.STAGE, config.getNonNegativeInt("routing.bar.stage")),
                 RouteOrigin.TOILET, Map.of(
                         VisitorState.BAR, config.getNonNegativeInt("routing.toilet.bar"),
                         VisitorState.TOILET, config.getNonNegativeInt("routing.toilet.toilet"),
                         VisitorState.EXITED, config.getNonNegativeInt("routing.toilet.exited"),
-                        VisitorState.STAGE, config.getNonNegativeInt("routing.toilet.stage")
-                ),
+                        VisitorState.STAGE, config.getNonNegativeInt("routing.toilet.stage")),
                 RouteOrigin.STAGE, Map.of(
                         VisitorState.BAR, config.getNonNegativeInt("routing.stage.bar"),
                         VisitorState.TOILET, config.getNonNegativeInt("routing.stage.toilet"),
                         VisitorState.EXITED, config.getNonNegativeInt("routing.stage.exited"),
-                        VisitorState.STAGE, config.getNonNegativeInt("routing.stage.stage")
-                )
-        );
+                        VisitorState.STAGE, config.getNonNegativeInt("routing.stage.stage")));
 
         validateRoutingWeights();
     }
@@ -59,7 +54,7 @@ public class VisitorRouter {
         VisitorState lastPositiveDestination = null;
 
         for (Map.Entry<VisitorState, Integer> entry : weights.entrySet()) {
-            if(!allowStage && entry.getKey() == VisitorState.STAGE) {
+            if (!allowStage && entry.getKey() == VisitorState.STAGE) {
                 continue; // Skip stage if not allowed
             }
 
@@ -80,7 +75,7 @@ public class VisitorRouter {
         return lastPositiveDestination;
     }
 
-    private void validateRoutingWeights() { 
+    private void validateRoutingWeights() {
         for (Map.Entry<RouteOrigin, Map<VisitorState, Integer>> row : routingWeights.entrySet()) {
             long totalWeight = 0;
             long nonStageWeight = 0;
@@ -94,10 +89,12 @@ public class VisitorRouter {
                 }
             }
             if (totalWeight <= 0) {
-                throw new IllegalStateException("Total routing weight must be greater than zero for origin: " + row.getKey());
+                throw new IllegalStateException(
+                        "Total routing weight must be greater than zero for origin: " + row.getKey());
             }
             if (nonStageWeight <= 0) {
-                throw new IllegalStateException("Non-stage routing weight must be greater than zero for origin: " + row.getKey());
+                throw new IllegalStateException(
+                        "Non-stage routing weight must be greater than zero for origin: " + row.getKey());
             }
         }
     }
