@@ -76,16 +76,17 @@ The console shows detailed trace messages during a run, including event delays, 
 
 ## Saving results and database setup
 
-When a simulation finishes, results are saved to MariaDB if a database connection is available. If MariaDB is not configured or not running, the simulator automatically falls back to saving the latest run as CSV files in `results/run_result.csv` and `results/service_point_result.csv`.
+When a simulation finishes, the latest run is saved to `results/simulation_report.txt` and as CSV files in `results/run_result.csv`, `results/service_point_result.csv`, and `results/show_result.csv` (overwritten on each run). If MariaDB is configured and running, results are also saved to the database so runs can be inspected and compared over time; otherwise, the database save is skipped without affecting the simulation.
 
 To enable MariaDB storage locally:
 
-1. Run [schema.sql](database/schema.sql) once using a MariaDB admin/root account (this creates the `festival_simu` database and the `run_result` and `service_point_result` tables):
-   ```sh
-   mariadb -u root -p < database/schema.sql
-   ```
+1. Run [schema.sql](database/schema.sql) once using a MariaDB admin/root account (this creates the `festival_simu` database and the `run_result`, `service_point_result`, and `show_result` tables):
+    ```sh
+    mariadb -u root -p < database/schema.sql
+    ```
 2. Create a database user (for example `simu_user`) with `SELECT, INSERT, UPDATE, DELETE` privileges on `festival_simu.*`.
-3. Copy [db.properties.example](config/db.properties.example) to `config/db.properties` and fill in your MariaDB username and password. (`config/db.properties` and `results/` are gitignored so credentials and local runs are not committed.)
+3. Copy [db.properties.example](config/db.properties.example) to `config/db.properties` and fill in your MariaDB username and password.
+    - `config/db.properties` and `results/` are gitignored so credentials and local runs are not committed.
 
 ## Tests
 
