@@ -19,14 +19,15 @@ import java.io.IOException;
 import simu.model.FestivalConfig;
 import datasource.MariaDbConnection;
 
+/**
+ * Main JavaFX window for configuring, running, and watching the festival simulation.
+ */
 public class SimulatorGUI extends Application implements ISimulatorUI {
 	private static final String DECIMAL_INPUT = "\\d*(\\.\\d*)?";
 	private static final String INTEGER_INPUT = "\\d*";
 
-	// Controller object (UI needs)
 	private IControllerVtoM controller;
 
-	// UI Components:
 	private TextField time;
 	private TextField delay;
 	private TextField expectedVisitors;
@@ -83,7 +84,6 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			return;
 		}
 
-		// UI creation
 		try {
 			primaryStage.setOnCloseRequest(t -> {
 				MariaDbConnection.terminate();
@@ -171,15 +171,15 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			results.setPrefWidth(150);
 
 			HBox hBox = new HBox();
-			hBox.setPadding(new Insets(15, 12, 15, 12)); // margins up, right, bottom, left
-			hBox.setSpacing(10); // node distance 10 pixel
+			hBox.setPadding(new Insets(15, 12, 15, 12));
+			hBox.setSpacing(10);
 
 			GridPane grid = new GridPane();
 			grid.setAlignment(Pos.CENTER);
 			grid.setVgap(10);
 			grid.setHgap(5);
 
-			grid.add(timeLabel, 0, 0); // column, row
+			grid.add(timeLabel, 0, 0);
 			grid.add(time, 1, 0);
 
 			grid.add(expectedVisitorsLabel, 0, 1);
@@ -217,7 +217,6 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 			VBox rightSide = new VBox(10, (Canvas) display, barPanel);
 
-			// Fill the box:
 			hBox.getChildren().addAll(grid, rightSide);
 
 			Scene scene = new Scene(hBox);
@@ -228,7 +227,6 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		}
 	}
 
-	/* UI interface methods (controller calls) */
 	@Override
 	public double getTime() {
 		try {
@@ -316,11 +314,8 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 	@Override
 	public void setSimulationRunning(boolean running) {
-		// Ensure we're on JavaFX thread (Controller calls this from engine thread via
-		// Platform.runLater)
 		startButton.setDisable(running);
 		stopButton.setDisable(!running);
-		// Optionally disable input fields during run
 		time.setDisable(running);
 		delay.setDisable(running);
 		expectedVisitors.setDisable(running);
@@ -331,7 +326,11 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		stageCapacity.setDisable(running);
 	}
 
-	/* JavaFX-application (UI) start-up */
+	/**
+	 * Launches the JavaFX simulator application.
+	 *
+	 * @param args command-line arguments
+	 */
 	public static void main(String[] args) {
 		launch(args);
 	}

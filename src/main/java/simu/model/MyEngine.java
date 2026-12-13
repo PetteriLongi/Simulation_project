@@ -15,22 +15,54 @@ import simu.report.SimuReportW;
 import java.io.IOException;
 import java.nio.file.Path;
 
+/**
+ * Festival simulation engine that coordinates arrivals, service points, stage shows,
+ * bar inventory, and UI updates.
+ */
 public class MyEngine extends Engine {
 
+	/** Generator scheduling visitor arrival events, or null when zero visitors are expected. */
 	private ArrivalProcess arrivalProcess;
+	/** Uniform random generator returning values in [0, 1) for bar choices. */
 	private final Uniform uniformGenerator = new Uniform(0.0, 1.0);
+	/** Maximum number of activities a visitor completes before exiting. */
 	private final int maxActivities;
+	/** Stage model managing shows and audience capacity. */
 	private final Stage stage;
+	/** Router selecting each visitor's next destination. */
 	private final VisitorRouter visitorRouter;
+	/** Bar inventory tracking drinks, sales, and restocking. */
 	private final BarInventory barInventory;
+	/** Entrance model managing gate hours, queue limit, and festival capacity. */
 	private final Entrance entrance;
+	/** Number of visitors who have exited the festival. */
 	private int exitedCount;
 
+	/**
+	 * Pending request for a visitor trying to enter the stage in the C-phase.
+	 *
+	 * @param visitor visitor requesting stage admission
+	 * @param origin location the visitor came from (used if rerouting is needed)
+	 */
 	private record StageRequest(Customer visitor, RouteOrigin origin) {
 	}
 
+	/** Queued stage entry requests processed during C-phase events. */
 	private final List<StageRequest> stageRequests = new ArrayList<>();
 
+	/**
+	 * Creates the festival simulation engine with the given configuration and user settings.
+	 *
+	 * @param controller controller for sending snapshots and results to the UI
+	 * @param config festival configuration settings
+	 * @param duration total simulation duration
+	 * @param expectedVisitors expected number of visitors during the run
+	 * @param entranceServers number of entrance servers
+	 * @param barServers number of bar servers
+	 * @param toiletServers number of toilet servers
+	 * @param festivalCapacity maximum visitors inside the festival, or 0 for unlimited
+	 * @param stageCapacity maximum audience capacity of the stage
+	 */
 	public MyEngine(IControllerMtoV controller,
 			FestivalConfig config,
 			double duration,
@@ -72,25 +104,37 @@ public class MyEngine extends Engine {
 				eventList, EventType.TOILET_COMPLETE, toiletServers);
 	}
 
-	// First arrival comes after the gate opens
+	/**
+	 * Schedules the first visitor arrival after the entrance gate opens.
+	 */
 	private void scheduleFirstArrival() {
 		if (arrivalProcess != null) {
 			arrivalProcess.generateNext(entrance.getOpens());
 		}
 	}
 
-	// Schedules the next visitor arrival if the arrival process is defined
+	/**
+	 * Schedules the next visitor arrival from the current simulation time.
+	 */
 	private void scheduleNextArrival() {
 		if (arrivalProcess != null) {
 			arrivalProcess.generateNext();
 		}
 	}
 
-	// visitor inside the festival: being served
+	/**
+	 * Returns how many visitors are currently inside the festival.
+	 * Also counts visitors currently being served at the entrance so festival capacity is not exceeded.
+	 *
+	 * @return number of visitors inside or entering the festival
+	 */
 	private int insideFestival() {
 		return servicePoints[0].getBusyServers() + entrance.getAdmitted() - exitedCount;
 	}
 
+	/**
+	 * Processes a visitor arriving at the entrance gate and queues them if admitted to the line.
+	 */
 	private void arriveAtEntrance() {
 		if (entrance.arrive(Clock.getInstance().getTime(), servicePoints[0].getQueueLength())) {
 			servicePoints[0].addQueue(new Customer());
@@ -100,14 +144,23 @@ public class MyEngine extends Engine {
 		}
 	}
 
-	// Routes a visitor to the next destination based on the origin and whether
-	// stage visits are allowed
+	/**
+	 * Routes a visitor to their next destination, allowing the stage only if a show is active.
+	 *
+	 * @param visitor visitor to route
+	 * @param origin location the visitor is coming from
+	 */
 	private void routeVisitor(Customer visitor, RouteOrigin origin) {
 		routeVisitor(visitor, origin, stage.isPerformanceActive());
 	}
 
-	// Routes a visitor to the next destination based on the origin and whether
-	// stage visits are allowed
+	/**
+	 * Routes a visitor to the bar, toilet, stage, or exit based on routing weights and activity limits.
+	 *
+	 * @param visitor visitor to route
+	 * @param origin location the visitor is coming from
+	 * @param allowStage whether the stage is allowed as a destination
+	 */
 	private void routeVisitor(Customer visitor, RouteOrigin origin, boolean allowStage) {
 		visitor.setState(VisitorState.DECISION);
 
@@ -139,8 +192,11 @@ public class MyEngine extends Engine {
 		}
 	}
 
-	// Completes the visit for a visitor, setting their state to EXITED and
-	// recording their removal time
+	/**
+	 * Marks a visitor as exited, records their exit time, and logs their visit summary.
+	 *
+	 * @param visitor departing visitor
+	 */
 	private void finishVisit(Customer visitor) {
 		visitor.setState(VisitorState.EXITED);
 		visitor.setRemovalTime(Clock.getInstance().getTime());
@@ -148,8 +204,13 @@ public class MyEngine extends Engine {
 		visitor.reportResults();
 	}
 
-	// Completes the service for a given service point and event, returning the
-	// customer associated with the service completion
+	/**
+	 * Completes service at the given service point for a service completion event.
+	 *
+	 * @param servicePoint service point where service finished
+	 * @param event completion event carrying the customer
+	 * @return customer whose service finished
+	 */
 	private Customer finishService(ServicePoint servicePoint, Event event) {
 		if (!(event instanceof ServiceCompletion completion)) {
 			throw new IllegalStateException("Event is not a ServiceCompletion event.");
@@ -159,6 +220,11 @@ public class MyEngine extends Engine {
 		return customer;
 	}
 
+	/**
+	 * Serves the visitor's wanted drink (or a substitute) and triggers a restock order if stock is low.
+	 *
+	 * @param visitor visitor finishing at the bar
+	 */
 	private void sellDrink(Customer visitor) {
 		BarProduct wanted = visitor.getWantedProduct();
 		BarProduct sold = barInventory.serve(wanted, Clock.getInstance().getTime());
@@ -175,6 +241,11 @@ public class MyEngine extends Engine {
 		orderIfLow(sold);
 	}
 
+	/**
+	 * Schedules a restock delivery event if the product's stock has reached the reorder threshold.
+	 *
+	 * @param product bar product to check
+	 */
 	private void orderIfLow(BarProduct product) {
 		if (barInventory.needsOrder(product)) {
 			barInventory.makeOrder(product);
@@ -184,14 +255,27 @@ public class MyEngine extends Engine {
 		}
 	}
 
+	/**
+	 * Returns the bar inventory used in this simulation.
+	 *
+	 * @return bar inventory
+	 */
 	public BarInventory getBarInventory() {
 		return barInventory;
 	}
 
+	/**
+	 * Returns the festival entrance model used in this simulation.
+	 *
+	 * @return festival entrance
+	 */
 	public Entrance getEntrance() {
 		return entrance;
 	}
 
+	/**
+	 * Builds a snapshot of the current festival state and sends it to the controller.
+	 */
 	private void publishSnapshot() {
 		List<SimulationSnapshot.VisitorDot> dots = new ArrayList<>();
 		addDots(dots, servicePoints[0], SimulationSnapshot.Zone.ENTRANCE);
@@ -225,6 +309,13 @@ public class MyEngine extends Engine {
 				barInventory.getInfo(now), barInventory.summary()));
 	}
 
+	/**
+	 * Adds serving and queued visitor dots from a service point to the snapshot list.
+	 *
+	 * @param dots target list of visitor dots
+	 * @param point service point to read customers from
+	 * @param zone visualization zone corresponding to the service point
+	 */
 	private void addDots(List<SimulationSnapshot.VisitorDot> dots, ServicePoint point, SimulationSnapshot.Zone zone) {
 		for (Customer visitor : point.getServingCustomers()) {
 			dots.add(new SimulationSnapshot.VisitorDot(visitor.getId(), zone, false));
@@ -264,7 +355,7 @@ public class MyEngine extends Engine {
 	}
 
 	@Override
-	protected void runEvent(Event event) { // B phase events
+	protected void runEvent(Event event) {
 
 		switch ((EventType) event.getType()) {
 			case VISITOR_ARRIVAL:
@@ -272,7 +363,7 @@ public class MyEngine extends Engine {
 				scheduleNextArrival();
 				break;
 
-			case ENTRANCE_COMPLETE: // Entrance service completed
+			case ENTRANCE_COMPLETE:
 				Customer admitted = finishService(servicePoints[0], event);
 				entrance.admit();
 				routeVisitor(admitted, RouteOrigin.ENTRANCE);

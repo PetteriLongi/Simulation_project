@@ -3,25 +3,32 @@ package simu.framework;
 import controller.IControllerMtoV;
 import simu.model.ServicePoint;
 
+/**
+ * Base class for the three-phase simulation engine.
+ * Subclasses define the events, service points, and final results.
+ */
 public abstract class Engine implements IEngine {
-	private double simulationTime = 0; // time when the simulation will be stopped
+	private double simulationTime = 0;
 	private volatile long delay = 0;
 	private volatile boolean stopRequested;
-	private Clock clock; // in order to simplify the code (clock.getClock() instead
-							// Clock.getInstance().getClock())
+	private Clock clock;
 
+	/** List of upcoming scheduled events. */
 	protected EventList eventList;
+	/** Service points handled by the engine. */
 	protected ServicePoint[] servicePoints;
-	protected IControllerMtoV controller; // NEW
+	/** Controller used to send updates and results to the UI. */
+	protected IControllerMtoV controller;
 
-	public Engine(IControllerMtoV controller) { // NEW
-		this.controller = controller; // NEW
+	/**
+	 * Creates the engine with a reference to the controller.
+	 *
+	 * @param controller controller for sending updates to the UI
+	 */
+	public Engine(IControllerMtoV controller) {
+		this.controller = controller;
 		clock = Clock.getInstance();
 		eventList = new EventList();
-		/*
-		 * Service Points are created in simu.model-package's class who is inheriting
-		 * the Engine class
-		 */
 	}
 
 	@Override
@@ -29,12 +36,12 @@ public abstract class Engine implements IEngine {
 		simulationTime = time;
 	}
 
-	@Override // NEW
+	@Override
 	public void setDelay(long time) {
 		this.delay = time;
 	}
 
-	@Override // NEW
+	@Override
 	public long getDelay() {
 		return delay;
 	}
@@ -53,7 +60,7 @@ public abstract class Engine implements IEngine {
 	public void run() {
 		clock.reset();
 		eventList.clear();
-		initialization(); // creating, e.g., the first event
+		initialization();
 
 		while (!eventList.isEmpty() && !stopRequested) {
 			Event nextEvent = eventList.peek();
@@ -62,7 +69,7 @@ public abstract class Engine implements IEngine {
 				break;
 			}
 
-			delay(); // NEW
+			delay();
 			if (stopRequested) {
 				break;
 			}
@@ -83,7 +90,7 @@ public abstract class Engine implements IEngine {
 		}
 	}
 
-	private void tryCEvents() { // define protected, if you want to overwrite
+	private void tryCEvents() {
 		boolean eventExecuted;
 		do {
 			eventExecuted = false;
@@ -99,7 +106,7 @@ public abstract class Engine implements IEngine {
 		} while (eventExecuted);
 	}
 
-	private void delay() { // NEW
+	private void delay() {
 		Trace.out(Trace.Level.INFO, "Delay " + delay);
 		try {
 			Thread.sleep(delay);
@@ -108,18 +115,36 @@ public abstract class Engine implements IEngine {
 		}
 	}
 
+	/**
+	 * Called after each simulation step.
+	 * Subclasses can override this to update statistics or the UI.
+	 */
 	protected void afterStep() {
 	}
 
-	protected boolean tryAdditionalCEvents() { // define protected, if you want to overwrite
+	/**
+	 * Runs extra conditional events after checking service points.
+	 *
+	 * @return true if any extra conditional event was executed
+	 */
+	protected boolean tryAdditionalCEvents() {
 		return false;
 	}
 
-	protected abstract void initialization(); // Defined in simu.model-package's class who is inheriting the Engine
-												// class
+	/**
+	 * Sets up initial state and schedules the first events before the run starts.
+	 */
+	protected abstract void initialization();
 
-	protected abstract void runEvent(Event t); // Defined in simu.model-package's class who is inheriting the Engine
-												// class
+	/**
+	 * Handles a single scheduled B-phase event.
+	 *
+	 * @param t the event to process
+	 */
+	protected abstract void runEvent(Event t);
 
-	protected abstract void results(); // Defined in simu.model-package's class who is inheriting the Engine class
+	/**
+	 * Produces and reports the final simulation results after the run finishes.
+	 */
+	protected abstract void results();
 }

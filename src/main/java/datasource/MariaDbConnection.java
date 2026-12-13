@@ -7,11 +7,20 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
+/**
+ * Manages a shared JDBC connection to MariaDB using settings from {@code config/db.properties}.
+ */
 public class MariaDbConnection {
 
     private static final String CONFIG_PATH = "config/db.properties";
     private static Connection conn = null;
 
+    /**
+     * Returns an open MariaDB connection, opening a new one if needed.
+     *
+     * @return active database connection
+     * @throws SQLException if the config file cannot be read or the database connection fails
+     */
     public static Connection getConnection() throws SQLException {
         if (conn == null || conn.isClosed()) {
             Properties props = new Properties();
@@ -29,6 +38,9 @@ public class MariaDbConnection {
         return conn;
     }
 
+    /**
+     * Closes the shared database connection if it is open.
+     */
     public static void terminate() {
         if (conn != null) {
             try {

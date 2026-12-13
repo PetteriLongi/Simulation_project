@@ -5,13 +5,26 @@ import java.util.List;
 
 /** Builds the console report and result data for a completed simulation. */
 public final class SimulationReporter {
+    /** Display names corresponding to the three service points. */
     private static final String[] SERVICE_NAMES = { "Entrance", "Bar", "Toilet" };
 
+    /** Service points included in the report (entrance, bar, toilet). */
     private final ServicePoint[] servicePoints;
+    /** Festival entrance model. */
     private final Entrance entrance;
+    /** Festival stage model. */
     private final Stage stage;
+    /** Bar inventory model. */
     private final BarInventory barInventory;
 
+    /**
+     * Creates a reporter for the given simulation components.
+     *
+     * @param servicePoints array of service points (entrance, bar, toilet)
+     * @param entrance festival entrance model
+     * @param stage festival stage model
+     * @param barInventory bar inventory model
+     */
     public SimulationReporter(ServicePoint[] servicePoints, Entrance entrance, Stage stage,
             BarInventory barInventory) {
         this.servicePoints = servicePoints;
@@ -20,6 +33,14 @@ public final class SimulationReporter {
         this.barInventory = barInventory;
     }
 
+    /**
+     * Prints the console report and builds the final simulation results object.
+     *
+     * @param totalTime simulation end time
+     * @param stopped true if the simulation was stopped early
+     * @param exitedCount number of visitors who left the festival
+     * @return collected simulation results
+     */
     public SimulationResults buildResults(double totalTime, boolean stopped, int exitedCount) {
         String report = buildConsoleReport(totalTime);
         System.out.print(report);
@@ -32,6 +53,12 @@ public final class SimulationReporter {
                 services, barInventory.getInfo(totalTime), stage.getCapacity(), shows, report);
     }
 
+    /**
+     * Formats the full text report for console output and file saving.
+     *
+     * @param totalTime simulation end time
+     * @return formatted report text
+     */
     private String buildConsoleReport(double totalTime) {
         StringBuilder text = new StringBuilder();
         for (int i = 0; i < servicePoints.length; i++) {
@@ -69,6 +96,11 @@ public final class SimulationReporter {
         return text.toString();
     }
 
+    /**
+     * Builds summary statistics for each service point.
+     *
+     * @return list of service point stats
+     */
     private List<SimulationResults.ServiceStat> buildServiceStats() {
         List<SimulationResults.ServiceStat> services = new ArrayList<>();
         for (int i = 0; i < servicePoints.length; i++) {
@@ -82,6 +114,12 @@ public final class SimulationReporter {
         return services;
     }
 
+    /**
+     * Builds summary statistics for every show that started before the simulation ended.
+     *
+     * @param totalTime simulation end time
+     * @return list of show stats
+     */
     private List<SimulationResults.ShowStat> buildShowStats(double totalTime) {
         List<SimulationResults.ShowStat> shows = new ArrayList<>();
         for (Show show : stage.getShows()) {

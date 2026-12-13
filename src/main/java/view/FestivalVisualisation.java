@@ -15,7 +15,9 @@ import simu.model.SimulationSnapshot;
 import simu.model.SimulationSnapshot.VisitorDot;
 import simu.model.SimulationSnapshot.Zone;
 
-// Draws the festival: every visitor is a dot
+/**
+ * Animated JavaFX canvas that draws the festival zones and each visitor as a moving dot.
+ */
 public class FestivalVisualisation extends Canvas implements IVisualisation {
 
     private static final int BOX_W = 290;
@@ -46,7 +48,7 @@ public class FestivalVisualisation extends Canvas implements IVisualisation {
     private static final String[] BOX_NAMES = { "Entrance", "Bar", "Toilet", "Stage" };
     private static final double ROCKET_SECONDS = 1.1;
     private static final double LAUNCH_GAP = 0.35; // Seconds between each rocket launch
-    private static final double FADE_SECONDS = 0.4; // How fast the box fades in after the fireworks
+    private static final double FADE_SECONDS = 0.4;
     private static final int SPARKS_PER_ROCKET = 45;
     private static final double SPARK_SECONDS = 1.1;
     private static final double GRAVITY = 90;
@@ -71,6 +73,12 @@ public class FestivalVisualisation extends Canvas implements IVisualisation {
     private int[] queueCount = new int[4];
     private int[] servingCount = new int[4];
 
+    /**
+     * Creates the festival visualization canvas and starts its animation loop.
+     *
+     * @param w canvas width in pixels
+     * @param h canvas height in pixels
+     */
     public FestivalVisualisation(int w, int h) {
         super(w, h);
         gc = getGraphicsContext2D();
@@ -247,7 +255,6 @@ public class FestivalVisualisation extends Canvas implements IVisualisation {
         return zoneY(zone) + BOX_H / 2.0;
     }
 
-    // Hides the boxes and launches fireworks in random order
     private void startIntro() {
         long now = System.nanoTime();
         List<Integer> order = new ArrayList<>(List.of(0, 1, 2, 3));
@@ -262,7 +269,6 @@ public class FestivalVisualisation extends Canvas implements IVisualisation {
         redraw = true;
     }
 
-    // Moves the rockets, explodes them and moves the sparks
     private void updateFireworks(long now, double dt) {
         for (int i = 0; i < boxShown.length; i++) {
             if (!boxShown[i]) {

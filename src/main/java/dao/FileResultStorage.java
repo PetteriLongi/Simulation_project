@@ -11,6 +11,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Saves simulation results as CSV files in the {@code results/} folder
+ * ({@code run_result.csv}, {@code service_point_result.csv}, and {@code show_result.csv}).
+ */
 public class FileResultStorage implements ResultStorage {
 
     private static final String RUN_FILE_PATH = "results/run_result.csv";

@@ -14,7 +14,12 @@ import dao.DatabaseResultStorage;
 import dao.FileResultStorage;
 import dao.ResultStorage;
 
-public class Controller implements IControllerVtoM, IControllerMtoV { // NEW
+/**
+ * Connects the JavaFX simulator UI with the simulation engine.
+ * Validates user inputs, runs the engine on a background thread, saves results to CSV
+ * and MariaDB, and forwards UI updates onto the JavaFX Application Thread.
+ */
+public class Controller implements IControllerVtoM, IControllerMtoV {
 	private static final long MAX_DELAY_MILLIS = 5000;
 
 	private IEngine engine;
@@ -24,11 +29,15 @@ public class Controller implements IControllerVtoM, IControllerMtoV { // NEW
 	private final AtomicReference<SimulationSnapshot> latestSnapshot = new AtomicReference<>();
 	private final AtomicBoolean updatePending = new AtomicBoolean(false);
 
+	/**
+	 * Creates a controller bound to the given simulator UI.
+	 *
+	 * @param ui the simulator user interface
+	 */
 	public Controller(ISimulatorUI ui) {
 		this.ui = ui;
 	}
 
-	/* Engine control: */
 	@Override
 	public boolean startSimulation() {
 		try {
@@ -94,7 +103,6 @@ public class Controller implements IControllerVtoM, IControllerMtoV { // NEW
 			ui.getVisualisation().clearDisplay();
 			ui.setSimulationRunning(true);
 
-			// Run engine in a wrapper thread to re-enable UI when finished
 			Thread simThread = new Thread(() -> {
 				try {
 					engine.run();
@@ -118,12 +126,12 @@ public class Controller implements IControllerVtoM, IControllerMtoV { // NEW
 	}
 
 	@Override
-	public void decreaseSpeed() { // hidastetaan moottorisäiettä
+	public void decreaseSpeed() {
 		adjustDelay(5);
 	}
 
 	@Override
-	public void increaseSpeed() { // nopeutetaan moottorisäiettä
+	public void increaseSpeed() {
 		adjustDelay(-5);
 	}
 
@@ -135,11 +143,6 @@ public class Controller implements IControllerVtoM, IControllerMtoV { // NEW
 		engine.setDelay(Math.max(0, Math.min(MAX_DELAY_MILLIS, adjustedDelay)));
 	}
 
-	/*
-	 * Simulation results passing to the UI
-	 * Because FX-UI updates come from engine thread, they need to be directed to
-	 * the JavaFX thread
-	 */
 	@Override
 	public void showEndTime(double time) {
 		Platform.runLater(() -> {

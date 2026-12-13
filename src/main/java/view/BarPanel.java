@@ -6,7 +6,9 @@ import javafx.scene.paint.Color;
 import simu.model.SimulationSnapshot;
 import simu.model.SimulationSnapshot.ProductInfo;
 
-// Shows the bar's stock and demand
+/**
+ * Canvas panel that displays live bar stock levels, drink demand, sales, and restocking info.
+ */
 public class BarPanel extends Canvas {
     private static final int FIRST_ROW = 40;
     private static final int STOCK_BAR_X = 75;
@@ -17,12 +19,23 @@ public class BarPanel extends Canvas {
     private GraphicsContext gc;
     private SimulationSnapshot snapshot;
 
+    /**
+     * Creates a bar status canvas with the given dimensions.
+     *
+     * @param w canvas width in pixels
+     * @param h canvas height in pixels
+     */
     public BarPanel(int w, int h) {
         super(w, h);
         gc = getGraphicsContext2D();
         draw();
     }
 
+    /**
+     * Redraws the bar panel using the given simulation snapshot.
+     *
+     * @param newSnapshot latest simulation snapshot
+     */
     public void showSnapshot(SimulationSnapshot newSnapshot) {
         snapshot = newSnapshot;
         draw();
@@ -65,7 +78,6 @@ public class BarPanel extends Canvas {
         gc.setFill(Color.BLACK);
         gc.fillText(product.name(), 10, y + 12);
 
-        // green = plenty, orange = low, red = out
         double scale = Math.max(1, Math.max(product.startStock(), product.stock()));
         double fraction = product.stock() / scale;
         gc.setFill(Color.WHITE);

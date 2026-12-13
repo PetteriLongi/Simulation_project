@@ -9,11 +9,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 
-// Reads settings from config/festival.properties and checks their values.
+/**
+ * Reads settings from {@code config/festival.properties} and validates their values.
+ */
 public final class FestivalConfig {
-    // Stores all settings read from the file.
+    /** Properties holding all loaded configuration values. */
     private final Properties properties;
 
+    /**
+     * Wraps a {@link Properties} object in a festival configuration.
+     *
+     * @param properties loaded configuration properties
+     */
     private FestivalConfig(Properties properties) {
         this.properties = properties;
     }
@@ -21,6 +28,7 @@ public final class FestivalConfig {
     /**
      * Loads the settings file from the project's config folder.
      * 
+     * @return the loaded festival configuration
      * @throws IOException if the file cannot be read
      */
     public static FestivalConfig load() throws IOException {
@@ -34,10 +42,22 @@ public final class FestivalConfig {
         return new FestivalConfig(properties);
     }
 
+    /**
+     * Creates a configuration directly from an existing {@link Properties} object.
+     *
+     * @param properties settings to wrap
+     * @return a new festival configuration
+     */
     public static FestivalConfig fromProperties(Properties properties) {
         return new FestivalConfig(properties);
     }
 
+    /**
+     * Checks whether a non-blank value exists for the given setting key.
+     *
+     * @param key the setting's name
+     * @return true if the setting is present and not blank
+     */
     public boolean has(String key) {
         String value = properties.getProperty(key);
         return value != null && !value.isBlank();
@@ -184,7 +204,12 @@ public final class FestivalConfig {
         }
     }
 
-    // Reads a setting as a whole number.
+    /**
+     * Parses a required property value as an integer.
+     *
+     * @param key the setting's name in the file
+     * @return parsed integer value
+     */
     private int parseInt(String key) {
         String text = requiredValue(key);
 
@@ -195,7 +220,12 @@ public final class FestivalConfig {
         }
     }
 
-    // Finds a setting and reports an error if it is missing or blank.
+    /**
+     * Returns the trimmed value for a required property or throws if missing or blank.
+     *
+     * @param key the setting's name in the file
+     * @return non-blank trimmed property value
+     */
     private String requiredValue(String key) {
         String value = properties.getProperty(key);
 

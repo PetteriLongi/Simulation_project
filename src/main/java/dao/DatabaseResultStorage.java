@@ -10,6 +10,10 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 
+/**
+ * Saves simulation results into the MariaDB tables ({@code run_result},
+ * {@code service_point_result}, and {@code show_result}).
+ */
 public class DatabaseResultStorage implements ResultStorage {
 
     @Override

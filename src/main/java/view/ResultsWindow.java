@@ -14,7 +14,9 @@ import simu.model.SimulationSnapshot.ProductInfo;
 
 import java.util.Locale;
 
-// The results window that opens when a run ends
+/**
+ * Popup window that shows the final statistics of a finished or stopped simulation run.
+ */
 public final class ResultsWindow {
 	private static final String GREEN = "#2e7d32";
 	private static final String ORANGE = "#ef6c00";
@@ -26,6 +28,11 @@ public final class ResultsWindow {
 	private ResultsWindow() {
 	}
 
+	/**
+	 * Opens a new window displaying the summary results for a simulation run.
+	 *
+	 * @param r final simulation results to display
+	 */
 	public static void show(SimulationResults r) {
 		VBox content = new VBox(16);
 		content.setPadding(new Insets(0, 0, 16, 0));
@@ -115,7 +122,6 @@ public final class ResultsWindow {
 		for (SimulationResults.ServiceStat s : r.services()) {
 			String detail = s.served() == 0 ? "no visitors served"
 					: String.format(Locale.ROOT, "%d served, wait %.1f min", s.served(), s.avgWait());
-			// whole bar = average time at the point, orange part = waiting
 			rows.getChildren()
 					.add(row(s.name(), twoPartBar(s.avgTime() / longest, s.avgWait() / longest, BLUE, ORANGE), detail));
 		}
@@ -180,8 +186,7 @@ public final class ResultsWindow {
 		return box;
 	}
 
-	// grey track with two bars on top of it, both values are 0..1 of the track
-	// width
+	// grey track with two bars on top of it, both values are 0..1 of the track width
 	private static Region twoPartBar(double back, double front, String backColor, String frontColor) {
 		Region track = new Region();
 		track.setMinSize(TRACK_WIDTH, 14);

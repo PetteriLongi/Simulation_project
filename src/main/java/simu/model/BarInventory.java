@@ -5,15 +5,33 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.DoubleSupplier;
 
-// Keeps track of the bar's products and their stock
+/**
+ * Tracks the bar's drink products, stock levels, substitutions, and restocking.
+ */
 public class BarInventory {
+    /** All drink products available at the bar. */
     private final List<BarProduct> products;
+    /** Random number source returning values in [0, 1). */
     private final DoubleSupplier random;
+    /** Stock level at or below which a restock order is triggered. */
     private final int orderLimit;
+    /** Units delivered per restock order, or 0 if restocking is disabled. */
     private final int orderAmount; // 0 = no restocking
+    /** Time delay between placing a restock order and receiving it. */
     private final double deliveryTime;
+    /** Probability (0 to 1) that a visitor accepts a substitute drink when out of stock. */
     private final double substituteChance;
 
+    /**
+     * Creates a bar inventory with the given products and restock settings.
+     *
+     * @param products list of available bar products
+     * @param random random number source returning values in [0, 1)
+     * @param orderLimit stock threshold at or below which a restock order is triggered
+     * @param orderAmount units added per delivery, or 0 to disable restocking
+     * @param deliveryTime time it takes for a restock order to arrive
+     * @param substituteChance probability (0 to 1) that a visitor takes another drink when out of stock
+     */
     public BarInventory(List<BarProduct> products, DoubleSupplier random, int orderLimit,
             int orderAmount, double deliveryTime, double substituteChance) {
         if (products == null || products.isEmpty()) {
@@ -45,6 +63,13 @@ public class BarInventory {
         this.substituteChance = substituteChance;
     }
 
+    /**
+     * Builds a bar inventory from the festival configuration.
+     *
+     * @param config festival configuration
+     * @param random random number source returning values in [0, 1)
+     * @return configured bar inventory
+     */
     public static BarInventory fromConfig(FestivalConfig config, DoubleSupplier random) {
         List<BarProduct> products = new ArrayList<>();
         for (String name : config.getStringList("bar.products")) {
@@ -62,6 +87,11 @@ public class BarInventory {
                 config.getProbability("bar.substitution.probability"));
     }
 
+    /**
+     * Picks a drink product weighted by demand and records demand for it.
+     *
+     * @return chosen bar product
+     */
     public BarProduct chooseProduct() {
         int totalWeight = 0;
         for (BarProduct product : products) {
@@ -85,7 +115,13 @@ public class BarInventory {
         return chosen;
     }
 
-    // returns the product that was sold, null if nothing was sold
+    /**
+     * Serves the requested drink, or a substitute if it is out of stock and the visitor accepts one.
+     *
+     * @param wanted the drink the visitor originally wanted
+     * @param now current simulation time
+     * @return the product that was sold, or null if nothing was sold
+     */
     public BarProduct serve(BarProduct wanted, double now) {
         if (wanted.getStock() > 0) {
             wanted.sellOne(now);
@@ -107,6 +143,12 @@ public class BarInventory {
         return null;
     }
 
+    /**
+     * Picks an in-stock substitute product different from the wanted product, weighted by demand.
+     *
+     * @param wanted the unavailable product the visitor originally wanted
+     * @return an in-stock substitute product, or null if everything else is out of stock
+     */
     private BarProduct chooseOther(BarProduct wanted) {
         int totalWeight = 0;
         for (BarProduct product : products) {
@@ -139,30 +181,67 @@ public class BarInventory {
         return chosen;
     }
 
+    /**
+     * Checks whether a restock order should be placed for the given product.
+     *
+     * @param product product to check
+     * @return true if restocking is enabled, no order is pending, and stock is at or below the threshold
+     */
     public boolean needsOrder(BarProduct product) {
         return orderAmount > 0 && !product.isOrderPending() && product.getStock() <= orderLimit;
     }
 
+    /**
+     * Marks a restock order as pending for the given product.
+     *
+     * @param product product being ordered
+     */
     public void makeOrder(BarProduct product) {
         product.setOrderPending(true);
     }
 
+    /**
+     * Delivers a restock order and adds the configured order amount to the product's stock.
+     *
+     * @param product product being delivered
+     * @param now current simulation time
+     */
     public void deliver(BarProduct product, double now) {
         product.addStock(orderAmount, now);
     }
 
+    /**
+     * Returns how many units are delivered per restock order.
+     *
+     * @return restock order amount
+     */
     public int getOrderAmount() {
         return orderAmount;
     }
 
+    /**
+     * Returns how long a restock delivery takes to arrive.
+     *
+     * @return delivery delay time
+     */
     public double getDeliveryTime() {
         return deliveryTime;
     }
 
+    /**
+     * Returns all products tracked by the bar.
+     *
+     * @return list of bar products
+     */
     public List<BarProduct> getProducts() {
         return products;
     }
 
+    /**
+     * Returns the total drink demand across all products.
+     *
+     * @return total demand
+     */
     public int getTotalDemand() {
         int total = 0;
         for (BarProduct product : products) {
@@ -171,6 +250,11 @@ public class BarInventory {
         return total;
     }
 
+    /**
+     * Returns the total number of drinks sold across all products.
+     *
+     * @return total sold count
+     */
     public int getTotalSold() {
         int total = 0;
         for (BarProduct product : products) {
@@ -179,6 +263,11 @@ public class BarInventory {
         return total;
     }
 
+    /**
+     * Returns the total number of lost drink sales across all products.
+     *
+     * @return total lost sales count
+     */
     public int getTotalLost() {
         int total = 0;
         for (BarProduct product : products) {
@@ -187,6 +276,12 @@ public class BarInventory {
         return total;
     }
 
+    /**
+     * Builds snapshot info objects for every bar product at the given time.
+     *
+     * @param now current simulation time
+     * @return list of product snapshots
+     */
     public List<SimulationSnapshot.ProductInfo> getInfo(double now) {
         List<SimulationSnapshot.ProductInfo> info = new ArrayList<>();
         for (BarProduct product : products) {
@@ -198,6 +293,11 @@ public class BarInventory {
         return info;
     }
 
+    /**
+     * Builds a short multi-line summary of bar totals, fill rate, and most wanted drink.
+     *
+     * @return formatted bar summary text
+     */
     public String summary() {
         int demand = 0, sold = 0, unmet = 0, lost = 0, substituted = 0, left = 0, deliveries = 0;
         BarProduct mostWanted = null;
@@ -231,6 +331,12 @@ public class BarInventory {
         return text.toString();
     }
 
+    /**
+     * Builds a full table report of bar inventory, demand, stockouts, and deliveries.
+     *
+     * @param now simulation end time
+     * @return formatted bar report
+     */
     public String report(double now) {
         StringBuilder text = new StringBuilder();
         text.append(String.format(Locale.ROOT, "Bar inventory and demand (%.0f min)\n", now));
