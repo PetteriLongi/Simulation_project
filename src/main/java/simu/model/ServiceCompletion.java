@@ -9,11 +9,9 @@ public final class ServiceCompletion extends Event {
         super(type, time);
         this.customer = customer;
     }
+
     public Customer getCustomer() {
         return customer;
     }
-    
+
 }
-
-
-

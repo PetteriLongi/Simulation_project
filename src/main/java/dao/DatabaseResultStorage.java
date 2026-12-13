@@ -2,11 +2,13 @@ package dao;
 
 import datasource.MariaDbConnection;
 import simu.model.SimulationResults;
+import simu.model.SimulationSnapshot;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 
 public class DatabaseResultStorage implements ResultStorage {
 
@@ -14,34 +16,44 @@ public class DatabaseResultStorage implements ResultStorage {
     public void save(SimulationResults results) throws SQLException {
         Connection conn = MariaDbConnection.getConnection();
 
+        int barInitialStock = 0;
+        int barDemand = 0;
+        int barTotalSold = 0;
+        int barRemainingStock = 0;
+        int barDeliveries = 0;
+
+        for (SimulationSnapshot.ProductInfo product : results.products()) {
+            barInitialStock += product.startStock();
+            barDemand += product.demand();
+            barTotalSold += product.sold();
+            barRemainingStock += product.stock();
+            barDeliveries += product.deliveries();
+        }
+
         String insertRunSql =
             "INSERT INTO run_result ("
-            + "simulation_end_time, total_visitors, avg_visitor_time, bottleneck_service_point, "
-            + "stage_admitted, stage_rejected, stage_peak_attendance, stage_capacity, "
-            + "bar_initial_stock, bar_total_sold, bar_remaining_stock, "
-            + "bar_replenishment_count, bar_replenishment_threshold, bar_replenishment_amount"
+            + "simulation_end_time, stopped, arrived, admitted, turned_away, exited, "
+            + "peak_queue, peak_inside, stage_capacity, "
+            + "bar_initial_stock, bar_demand, bar_total_sold, bar_remaining_stock, bar_deliveries"
             + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         int runId;
-        SimulationResults.StageResults stage = results.stage();
-        SimulationResults.BarInventoryResults bar = results.barInventory();
 
-        // 1. Insert the overall run into run_result and get its generated id
         try (PreparedStatement ps = conn.prepareStatement(insertRunSql, Statement.RETURN_GENERATED_KEYS)) {
-            ps.setDouble(1, results.simulationEndTime());
-            ps.setInt(2, results.totalVisitors());
-            ps.setDouble(3, results.avgVisitorTimeInFestival());
-            ps.setString(4, results.bottleneckServicePoint());
-            ps.setInt(5, stage.totalAdmitted());
-            ps.setInt(6, stage.totalRejected());
-            ps.setInt(7, stage.peakAttendance());
-            ps.setInt(8, stage.capacity());
-            ps.setInt(9, bar.initialStock());
-            ps.setInt(10, bar.totalSold());
-            ps.setInt(11, bar.remainingStock());
-            ps.setInt(12, bar.replenishmentCount());
-            ps.setInt(13, bar.replenishmentThreshold());
-            ps.setInt(14, bar.replenishmentAmount());
+            ps.setDouble(1, results.time());
+            ps.setBoolean(2, results.stopped());
+            ps.setInt(3, results.arrived());
+            ps.setInt(4, results.admitted());
+            ps.setInt(5, results.turnedAway());
+            ps.setInt(6, results.exited());
+            ps.setInt(7, results.peakQueue());
+            ps.setInt(8, results.peakInside());
+            ps.setInt(9, results.stageCapacity());
+            ps.setInt(10, barInitialStock);
+            ps.setInt(11, barDemand);
+            ps.setInt(12, barTotalSold);
+            ps.setInt(13, barRemainingStock);
+            ps.setInt(14, barDeliveries);
 
             ps.executeUpdate();
 
@@ -53,26 +65,40 @@ public class DatabaseResultStorage implements ResultStorage {
             }
         }
 
-        // 2. Insert Entrance, Bar, and Toilet rows linked to runId
         String insertSpSql =
             "INSERT INTO service_point_result ("
-            + "run_id, name, arrivals, served, utilization, throughput, "
-            + "avg_wait_time, avg_response_time, avg_queue_length, avg_system_length, max_queue_length"
-            + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            + "run_id, name, servers, served, avg_time, avg_wait"
+            + ") VALUES (?, ?, ?, ?, ?, ?)";
 
         try (PreparedStatement ps = conn.prepareStatement(insertSpSql)) {
-            for (SimulationResults.ServicePointResults sp : results.servicePoints()) {
+            for (SimulationResults.ServiceStat sp : results.services()) {
                 ps.setInt(1, runId);
                 ps.setString(2, sp.name());
-                ps.setInt(3, sp.arrivals());
+                ps.setInt(3, sp.servers());
                 ps.setInt(4, sp.served());
-                ps.setDouble(5, sp.utilization());
-                ps.setDouble(6, sp.throughput());
-                ps.setDouble(7, sp.avgWaitTime());
-                ps.setDouble(8, sp.avgResponseTime());
-                ps.setDouble(9, sp.avgQueueLength());
-                ps.setDouble(10, sp.avgSystemLength());
-                ps.setInt(11, sp.maxQueueLength());
+                ps.setDouble(5, sp.avgTime());
+                ps.setDouble(6, sp.avgWait());
+                ps.executeUpdate();
+            }
+        }
+
+        String insertShowSql =
+            "INSERT INTO show_result ("
+            + "run_id, name, entered, turned_away, full_at, finished"
+            + ") VALUES (?, ?, ?, ?, ?, ?)";
+
+        try (PreparedStatement ps = conn.prepareStatement(insertShowSql)) {
+            for (SimulationResults.ShowStat show : results.shows()) {
+                ps.setInt(1, runId);
+                ps.setString(2, show.name());
+                ps.setInt(3, show.entered());
+                ps.setInt(4, show.turnedAway());
+                if (show.fullAt() >= 0) {
+                    ps.setDouble(5, show.fullAt());
+                } else {
+                    ps.setNull(5, Types.DOUBLE);
+                }
+                ps.setBoolean(6, show.finished());
                 ps.executeUpdate();
             }
         }

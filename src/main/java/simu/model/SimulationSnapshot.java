@@ -2,14 +2,14 @@ package simu.model;
 
 import java.util.List;
 
-
+// The state of the festival at one moment
 public record SimulationSnapshot(
         double time,
-        int arrived, 
+        int arrived, // Everyone who came to the gate
         int turnedAway,
         int exited,
         List<VisitorDot> visitors,
-        int[] capacity,   
+        int[] capacity, // servers of the entrance, bar and toilet + stage capacity
         boolean gateOpen,
         int inside,
         int festivalCapacity,
@@ -19,15 +19,16 @@ public record SimulationSnapshot(
         List<ProductInfo> products,
         String barSummary) {
 
-    public enum Zone { ENTRANCE, BAR, TOILET, STAGE }
+    public enum Zone {
+        ENTRANCE, BAR, TOILET, STAGE
+    }
 
-    
-    public record VisitorDot(int id, Zone zone, boolean waiting) {}
+    // the visitors are in queue order
+    public record VisitorDot(int id, Zone zone, boolean waiting) {
+    }
 
     public record ProductInfo(String name, int stock, int startStock, int demand, int sold, int unmet,
-                              int lost, int substituted, double outOfStockTime, double firstStockout,
-                              int deliveries, boolean orderPending) {}
+            int lost, int substituted, double outOfStockTime, double firstStockout,
+            int deliveries, boolean orderPending) {
+    }
 }
-
-
-

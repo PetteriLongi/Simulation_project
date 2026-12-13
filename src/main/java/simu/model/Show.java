@@ -77,6 +77,3 @@ public class Show {
         fullAt = -1;
     }
 }
-
-
-

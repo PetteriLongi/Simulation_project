@@ -4,71 +4,91 @@ import controller.IControllerMtoV;
 import simu.model.ServicePoint;
 
 public abstract class Engine implements IEngine {
-	private double simulationTime = 0;	
+	private double simulationTime = 0; // time when the simulation will be stopped
 	private volatile long delay = 0;
-	private Clock clock;				
-	
+	private volatile boolean stopRequested;
+	private Clock clock; // in order to simplify the code (clock.getClock() instead
+							// Clock.getInstance().getClock())
+
 	protected EventList eventList;
 	protected ServicePoint[] servicePoints;
-	protected IControllerMtoV controller; 
+	protected IControllerMtoV controller; // NEW
 
-	public Engine(IControllerMtoV controller) {	
-		this.controller = controller;  			
+	public Engine(IControllerMtoV controller) { // NEW
+		this.controller = controller; // NEW
 		clock = Clock.getInstance();
 		eventList = new EventList();
-		
+		/*
+		 * Service Points are created in simu.model-package's class who is inheriting
+		 * the Engine class
+		 */
 	}
 
 	@Override
 	public void setSimulationTime(double time) {
 		simulationTime = time;
 	}
-	
-	@Override 
+
+	@Override // NEW
 	public void setDelay(long time) {
 		this.delay = time;
 	}
-	
-	@Override 
+
+	@Override // NEW
 	public long getDelay() {
 		return delay;
 	}
-	
+
+	@Override
+	public void stopSimulation() {
+		stopRequested = true;
+	}
+
+	@Override
+	public boolean isStopped() {
+		return stopRequested;
+	}
+
 	@Override
 	public void run() {
 		clock.reset();
 		eventList.clear();
-		initialization(); 
+		initialization(); // creating, e.g., the first event
 
-		while (!eventList.isEmpty()) {
+		while (!eventList.isEmpty() && !stopRequested) {
 			Event nextEvent = eventList.peek();
 
 			if (nextEvent.getTime() > simulationTime) {
 				break;
 			}
 
-			delay(); 
+			delay(); // NEW
+			if (stopRequested) {
+				break;
+			}
 			clock.setTime(eventList.getNextTime());
 			runBEvents();
 			tryCEvents();
 			afterStep();
 		}
-		clock.setTime(simulationTime);
+		if (!stopRequested) {
+			clock.setTime(simulationTime);
+		}
 		results();
 	}
-	
+
 	private void runBEvents() {
-		while (!eventList.isEmpty() && eventList.getNextTime() == clock.getTime()){
+		while (!eventList.isEmpty() && eventList.getNextTime() == clock.getTime()) {
 			runEvent(eventList.remove());
 		}
 	}
 
-	private void tryCEvents() {    
+	private void tryCEvents() { // define protected, if you want to overwrite
 		boolean eventExecuted;
 		do {
 			eventExecuted = false;
-			for (ServicePoint point: servicePoints){
-				if (point.hasAvailableServer() && point.isOnQueue() && point.isStartAllowed()){
+			for (ServicePoint point : servicePoints) {
+				if (point.hasAvailableServer() && point.isOnQueue() && point.isStartAllowed()) {
 					point.beginService();
 					eventExecuted = true;
 				}
@@ -79,7 +99,7 @@ public abstract class Engine implements IEngine {
 		} while (eventExecuted);
 	}
 
-	private void delay() { 
+	private void delay() { // NEW
 		Trace.out(Trace.Level.INFO, "Delay " + delay);
 		try {
 			Thread.sleep(delay);
@@ -91,14 +111,15 @@ public abstract class Engine implements IEngine {
 	protected void afterStep() {
 	}
 
-	protected boolean tryAdditionalCEvents() { 
+	protected boolean tryAdditionalCEvents() { // define protected, if you want to overwrite
 		return false;
 	}
 
-	protected abstract void initialization(); 	
-	protected abstract void runEvent(Event t);	
-	protected abstract void results(); 			
+	protected abstract void initialization(); // Defined in simu.model-package's class who is inheriting the Engine
+												// class
+
+	protected abstract void runEvent(Event t); // Defined in simu.model-package's class who is inheriting the Engine
+												// class
+
+	protected abstract void results(); // Defined in simu.model-package's class who is inheriting the Engine class
 }
-
-
-

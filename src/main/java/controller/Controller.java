@@ -6,6 +6,7 @@ import simu.model.MyEngine;
 import view.ISimulatorUI;
 import simu.model.FestivalConfig;
 import simu.model.SimulationSnapshot;
+import simu.model.SimulationResults;
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -13,7 +14,7 @@ import dao.DatabaseResultStorage;
 import dao.FileResultStorage;
 import dao.ResultStorage;
 
-public class Controller implements IControllerVtoM, IControllerMtoV {   
+public class Controller implements IControllerVtoM, IControllerMtoV { // NEW
 	private static final long MAX_DELAY_MILLIS = 5000;
 
 	private IEngine engine;
@@ -22,17 +23,17 @@ public class Controller implements IControllerVtoM, IControllerMtoV {
 	private final ResultStorage fileStorage = new FileResultStorage();
 	private final AtomicReference<SimulationSnapshot> latestSnapshot = new AtomicReference<>();
 	private final AtomicBoolean updatePending = new AtomicBoolean(false);
-	
+
 	public Controller(ISimulatorUI ui) {
 		this.ui = ui;
 	}
 
-	
+	/* Engine control: */
 	@Override
 	public boolean startSimulation() {
 		try {
 			FestivalConfig config = FestivalConfig.load();
-			
+
 			double duration = ui.getTime();
 			int expectedVisitors = ui.getExpectedVisitors();
 			long delay = ui.getDelay();
@@ -50,14 +51,19 @@ public class Controller implements IControllerVtoM, IControllerMtoV {
 			int entranceServers;
 			int barServers;
 			int toiletServers;
+			int festivalCapacity;
+			int stageCapacity;
+
 			try {
 				entranceServers = ui.getEntranceServers();
 				barServers = ui.getBarServers();
 				toiletServers = ui.getToiletServers();
+				festivalCapacity = ui.getFestivalCapacity();
+				stageCapacity = ui.getStageCapacity();
 			} catch (NumberFormatException e) {
 				throw new IllegalArgumentException("Server counts must be valid integers.");
 			}
-			if (entranceServers <= 0) { 
+			if (entranceServers <= 0) {
 				throw new IllegalArgumentException("Entrance servers must be a positive integer.");
 			}
 			if (barServers <= 0) {
@@ -66,15 +72,29 @@ public class Controller implements IControllerVtoM, IControllerMtoV {
 			if (toiletServers <= 0) {
 				throw new IllegalArgumentException("Toilet servers must be a positive integer.");
 			}
+			if (festivalCapacity < 0) {
+				throw new IllegalArgumentException("Festival capacity must be a positive integer or a 0 for infinite.");
+			}
+			if (stageCapacity <= 0) {
+				throw new IllegalArgumentException("Stage capacity must be a positive integer.");
+			}
 
-			engine = new MyEngine(this, config, duration, expectedVisitors, entranceServers, barServers, toiletServers); 
+			engine = new MyEngine(this,
+					config,
+					duration,
+					expectedVisitors,
+					entranceServers,
+					barServers,
+					toiletServers,
+					festivalCapacity,
+					stageCapacity);
 
 			engine.setSimulationTime(duration);
 			engine.setDelay(delay);
 			ui.getVisualisation().clearDisplay();
 			ui.setSimulationRunning(true);
 
-			
+			// Run engine in a wrapper thread to re-enable UI when finished
 			Thread simThread = new Thread(() -> {
 				try {
 					engine.run();
@@ -89,14 +109,21 @@ public class Controller implements IControllerVtoM, IControllerMtoV {
 			return false;
 		}
 	}
-	
+
 	@Override
-	public void decreaseSpeed() { 
+	public void stopSimulation() {
+		if (engine != null) {
+			engine.stopSimulation();
+		}
+	}
+
+	@Override
+	public void decreaseSpeed() { // hidastetaan moottorisäiettä
 		adjustDelay(5);
 	}
 
 	@Override
-	public void increaseSpeed() { 
+	public void increaseSpeed() { // nopeutetaan moottorisäiettä
 		adjustDelay(-5);
 	}
 
@@ -108,13 +135,39 @@ public class Controller implements IControllerVtoM, IControllerMtoV {
 		engine.setDelay(Math.max(0, Math.min(MAX_DELAY_MILLIS, adjustedDelay)));
 	}
 
-	
+	/*
+	 * Simulation results passing to the UI
+	 * Because FX-UI updates come from engine thread, they need to be directed to
+	 * the JavaFX thread
+	 */
 	@Override
 	public void showEndTime(double time) {
-		Platform.runLater(()-> {
+		Platform.runLater(() -> {
 			ui.setEndingTime(time);
 			ui.setSimulationRunning(false);
 		});
+	}
+
+	@Override
+	public void showResults(SimulationResults results) {
+		saveResults(results);
+		Platform.runLater(() -> ui.showResults(results));
+	}
+
+	private void saveResults(SimulationResults results) {
+		try {
+			fileStorage.save(results);
+			System.out.println(
+					"Simulation results saved to results/run_result.csv, results/service_point_result.csv, and results/show_result.csv.");
+		} catch (Exception fileError) {
+			System.err.println("Could not save results to file: " + fileError.getMessage());
+		}
+		try {
+			databaseStorage.save(results);
+			System.out.println("Simulation results saved to MariaDB.");
+		} catch (Exception dbError) {
+			System.out.println("Database unavailable (" + dbError.getMessage() + "). Skipped database save.");
+		}
 	}
 
 	@Override
@@ -131,24 +184,4 @@ public class Controller implements IControllerVtoM, IControllerMtoV {
 		}
 	}
 
-	@Override
-	public void showSimulationResults(simu.model.SimulationResults results) {
-		saveResults(results);
-		Platform.runLater(() -> ui.showSimulationResults(results));
-	}
-
-	private void saveResults(simu.model.SimulationResults results) {
-		try {
-			databaseStorage.save(results);
-			System.out.println("Simulation results saved to MariaDB.");
-		} catch (Exception dbError) {
-			System.out.println("Database unavailable (" + dbError.getMessage() + "). Saving to file instead.");
-			try {
-				fileStorage.save(results);
-				System.out.println("Simulation results saved to CSV files in results/.");
-			} catch (Exception fileError) {
-				System.err.println("Could not save results to file: " + fileError.getMessage());
-			}
-		}
-	}
 }
