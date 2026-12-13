@@ -9,9 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 
-// Reads settings from config/festival.properties and checks their values.
 public final class FestivalConfig {
-    // Stores all settings read from the file.
     private final Properties properties;
 
     private FestivalConfig(Properties properties) {
@@ -184,7 +182,6 @@ public final class FestivalConfig {
         }
     }
 
-    // Reads a setting as a whole number.
     private int parseInt(String key) {
         String text = requiredValue(key);
 
@@ -195,7 +192,6 @@ public final class FestivalConfig {
         }
     }
 
-    // Finds a setting and reports an error if it is missing or blank.
     private String requiredValue(String key) {
         String value = properties.getProperty(key);
 

@@ -72,21 +72,19 @@ public class MyEngine extends Engine {
 				eventList, EventType.TOILET_COMPLETE, toiletServers);
 	}
 
-	// First arrival comes after the gate opens
 	private void scheduleFirstArrival() {
 		if (arrivalProcess != null) {
 			arrivalProcess.generateNext(entrance.getOpens());
 		}
 	}
 
-	// Schedules the next visitor arrival if the arrival process is defined
 	private void scheduleNextArrival() {
 		if (arrivalProcess != null) {
 			arrivalProcess.generateNext();
 		}
 	}
 
-	// visitor inside the festival: being served
+	// Also counts visitors currently being served at the entrance so festival capacity is not exceeded.
 	private int insideFestival() {
 		return servicePoints[0].getBusyServers() + entrance.getAdmitted() - exitedCount;
 	}
@@ -100,14 +98,10 @@ public class MyEngine extends Engine {
 		}
 	}
 
-	// Routes a visitor to the next destination based on the origin and whether
-	// stage visits are allowed
 	private void routeVisitor(Customer visitor, RouteOrigin origin) {
 		routeVisitor(visitor, origin, stage.isPerformanceActive());
 	}
 
-	// Routes a visitor to the next destination based on the origin and whether
-	// stage visits are allowed
 	private void routeVisitor(Customer visitor, RouteOrigin origin, boolean allowStage) {
 		visitor.setState(VisitorState.DECISION);
 
@@ -139,8 +133,6 @@ public class MyEngine extends Engine {
 		}
 	}
 
-	// Completes the visit for a visitor, setting their state to EXITED and
-	// recording their removal time
 	private void finishVisit(Customer visitor) {
 		visitor.setState(VisitorState.EXITED);
 		visitor.setRemovalTime(Clock.getInstance().getTime());
@@ -148,8 +140,6 @@ public class MyEngine extends Engine {
 		visitor.reportResults();
 	}
 
-	// Completes the service for a given service point and event, returning the
-	// customer associated with the service completion
 	private Customer finishService(ServicePoint servicePoint, Event event) {
 		if (!(event instanceof ServiceCompletion completion)) {
 			throw new IllegalStateException("Event is not a ServiceCompletion event.");
@@ -264,7 +254,7 @@ public class MyEngine extends Engine {
 	}
 
 	@Override
-	protected void runEvent(Event event) { // B phase events
+	protected void runEvent(Event event) {
 
 		switch ((EventType) event.getType()) {
 			case VISITOR_ARRIVAL:
@@ -272,7 +262,7 @@ public class MyEngine extends Engine {
 				scheduleNextArrival();
 				break;
 
-			case ENTRANCE_COMPLETE: // Entrance service completed
+			case ENTRANCE_COMPLETE:
 				Customer admitted = finishService(servicePoints[0], event);
 				entrance.admit();
 				routeVisitor(admitted, RouteOrigin.ENTRANCE);

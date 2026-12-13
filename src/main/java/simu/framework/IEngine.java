@@ -1,7 +1,6 @@
 package simu.framework;
 
-/* Controller uses this interface */
-public interface IEngine { // NEW
+public interface IEngine {
 	public void setSimulationTime(double time);
 
 	public void setDelay(long time);

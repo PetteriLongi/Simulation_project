@@ -115,7 +115,6 @@ public final class ResultsWindow {
 		for (SimulationResults.ServiceStat s : r.services()) {
 			String detail = s.served() == 0 ? "no visitors served"
 					: String.format(Locale.ROOT, "%d served, wait %.1f min", s.served(), s.avgWait());
-			// whole bar = average time at the point, orange part = waiting
 			rows.getChildren()
 					.add(row(s.name(), twoPartBar(s.avgTime() / longest, s.avgWait() / longest, BLUE, ORANGE), detail));
 		}
