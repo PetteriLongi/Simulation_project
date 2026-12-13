@@ -1,0 +1,5 @@
+# Copy this file to config/db.properties and replace with your real MariaDB credentials
+
+db.url=jdbc:mariadb://localhost:3306/festival_simu
+db.user=your_username_here
+db.password=your_password_here
