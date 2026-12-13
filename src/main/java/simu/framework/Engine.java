@@ -3,16 +3,28 @@ package simu.framework;
 import controller.IControllerMtoV;
 import simu.model.ServicePoint;
 
+/**
+ * Base class for the three-phase simulation engine.
+ * Subclasses define the events, service points, and final results.
+ */
 public abstract class Engine implements IEngine {
 	private double simulationTime = 0;
 	private volatile long delay = 0;
 	private volatile boolean stopRequested;
 	private Clock clock;
 
+	/** List of upcoming scheduled events. */
 	protected EventList eventList;
+	/** Service points handled by the engine. */
 	protected ServicePoint[] servicePoints;
+	/** Controller used to send updates and results to the UI. */
 	protected IControllerMtoV controller;
 
+	/**
+	 * Creates the engine with a reference to the controller.
+	 *
+	 * @param controller controller for sending updates to the UI
+	 */
 	public Engine(IControllerMtoV controller) {
 		this.controller = controller;
 		clock = Clock.getInstance();
@@ -103,16 +115,36 @@ public abstract class Engine implements IEngine {
 		}
 	}
 
+	/**
+	 * Called after each simulation step.
+	 * Subclasses can override this to update statistics or the UI.
+	 */
 	protected void afterStep() {
 	}
 
+	/**
+	 * Runs extra conditional events after checking service points.
+	 *
+	 * @return true if any extra conditional event was executed
+	 */
 	protected boolean tryAdditionalCEvents() {
 		return false;
 	}
 
+	/**
+	 * Sets up initial state and schedules the first events before the run starts.
+	 */
 	protected abstract void initialization();
 
+	/**
+	 * Handles a single scheduled B-phase event.
+	 *
+	 * @param t the event to process
+	 */
 	protected abstract void runEvent(Event t);
 
+	/**
+	 * Produces and reports the final simulation results after the run finishes.
+	 */
 	protected abstract void results();
 }
