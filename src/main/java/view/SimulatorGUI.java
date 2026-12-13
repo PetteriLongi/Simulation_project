@@ -22,16 +22,18 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	private static final String DECIMAL_INPUT = "\\d*(\\.\\d*)?";
 	private static final String INTEGER_INPUT = "\\d*";
 
-	
+	// Controller object (UI needs)
 	private IControllerVtoM controller;
 
-	
+	// UI Components:
 	private TextField time;
 	private TextField delay;
 	private TextField expectedVisitors;
 	private TextField entranceServers;
 	private TextField barServers;
 	private TextField toiletServers;
+	private TextField festivalCapacity;
+	private TextField stageCapacity;
 
 	private BarPanel barPanel;
 
@@ -43,13 +45,13 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	private Label entranceServersLabel;
 	private Label barServersLabel;
 	private Label toiletServersLabel;
-	
+
 	private Button startButton;
+	private Button stopButton;
 	private Button slowButton;
 	private Button speedUpButton;
 
 	private IVisualisation display;
-
 
 	@Override
 	public void init() {
@@ -62,32 +64,47 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		int entranceServerDefault;
 		int barServerDefault;
 		int toiletServerDefault;
+		int festivalCapacityDefault;
+		int stageCapacityDefault;
+
 		try {
 			FestivalConfig config = FestivalConfig.load();
 			entranceServerDefault = config.getPositiveInt("service.entrance.servers");
 			barServerDefault = config.getPositiveInt("service.bar.servers");
 			toiletServerDefault = config.getPositiveInt("service.toilet.servers");
+
+			festivalCapacityDefault = config.has("festival.capacity")
+					? config.getNonNegativeInt("festival.capacity")
+					: 0;
+			stageCapacityDefault = config.getPositiveInt("stage.capacity");
 		} catch (IOException | IllegalArgumentException e) {
 			showError(e.getMessage());
 			return;
 		}
-		
-		
+
+		// UI creation
 		try {
 			primaryStage.setOnCloseRequest(t -> {
-                Platform.exit();
-                System.exit(0);
-            });
+				Platform.exit();
+				System.exit(0);
+			});
 
 			primaryStage.setTitle("Simulator");
 
 			startButton = new Button();
 			startButton.setText("Start simulation");
 			startButton.setOnAction(event -> {
-                if (controller.startSimulation()) {
-                    setSimulationRunning(true);
-                }
-            });
+				if (controller.startSimulation()) {
+					setSimulationRunning(true);
+				}
+			});
+
+			stopButton = new Button("Stop simulation");
+			stopButton.setDisable(true);
+			stopButton.setOnAction(event -> {
+				stopButton.setDisable(true);
+				controller.stopSimulation();
+			});
 
 			slowButton = new Button();
 			slowButton.setText("Slow down");
@@ -99,104 +116,119 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 			timeLabel = new Label("Simulation time in minutes:");
 			timeLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-	        time = new TextField("1440");
-	        time.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-	        time.setPrefWidth(150);
-	        time.setTextFormatter(new TextFormatter<String>(change ->
-				change.getControlNewText().matches(DECIMAL_INPUT) ? change : null));
+			time = new TextField("1440");
+			time.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
+			time.setPrefWidth(150);
+			time.setTextFormatter(new TextFormatter<String>(
+					change -> change.getControlNewText().matches(DECIMAL_INPUT) ? change : null));
 
-	        delayLabel = new Label("Delay:");
-	        delayLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-	        delay = new TextField("7");
-	        delay.setPromptText("0â€“5000 ms");
-	        delay.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-	        delay.setPrefWidth(150);
-	        delay.setTextFormatter(new TextFormatter<String>(change ->
-				change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
+			delayLabel = new Label("Delay:");
+			delayLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
+			delay = new TextField("7");
+			delay.setPromptText("0–5000 ms");
+			delay.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
+			delay.setPrefWidth(150);
+			delay.setTextFormatter(new TextFormatter<String>(
+					change -> change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
 
-	        expectedVisitorsLabel = new Label("Expected visitors:");
-	        expectedVisitorsLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-	        expectedVisitors = new TextField("500");
-	        expectedVisitors.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-	        expectedVisitors.setPrefWidth(150);
-	        expectedVisitors.setTextFormatter(new TextFormatter<String>(change ->
-				change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
-	                	    
+			expectedVisitorsLabel = new Label("Expected visitors:");
+			expectedVisitorsLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
+			expectedVisitors = new TextField("500");
+			expectedVisitors.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
+			expectedVisitors.setPrefWidth(150);
+			expectedVisitors.setTextFormatter(new TextFormatter<String>(
+					change -> change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
+
 			entranceServersLabel = new Label("Entrance servers:");
 			entranceServers = new TextField(Integer.toString(entranceServerDefault));
-			entranceServers.setTextFormatter(new TextFormatter<String>(change ->
-				change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
+			entranceServers.setTextFormatter(new TextFormatter<String>(
+					change -> change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
 
 			barServersLabel = new Label("Bar servers:");
 			barServers = new TextField(Integer.toString(barServerDefault));
-			barServers.setTextFormatter(new TextFormatter<String>(change ->
-				change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
-				
+			barServers.setTextFormatter(new TextFormatter<String>(
+					change -> change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
+
 			toiletServersLabel = new Label("Toilet servers:");
 			toiletServers = new TextField(Integer.toString(toiletServerDefault));
-			toiletServers.setTextFormatter(new TextFormatter<String>(change ->
-				change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
+			toiletServers.setTextFormatter(new TextFormatter<String>(
+					change -> change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
 
-	        resultLabel = new Label("Total time:");
+			festivalCapacity = new TextField(Integer.toString(festivalCapacityDefault));
+			festivalCapacity.setTextFormatter(new TextFormatter<String>(
+					change -> change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
+
+			stageCapacity = new TextField(Integer.toString(stageCapacityDefault));
+			stageCapacity.setTextFormatter(new TextFormatter<String>(
+					change -> change.getControlNewText().matches(INTEGER_INPUT) ? change : null));
+
+			resultLabel = new Label("Total time:");
 			resultLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-	        results = new Label();
-	        results.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-	        results.setPrefWidth(150);
+			results = new Label();
+			results.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
+			results.setPrefWidth(150);
 
-	        HBox hBox = new HBox();
-	        hBox.setPadding(new Insets(15, 12, 15, 12)); 
-	        hBox.setSpacing(10);   
-	        
-	        GridPane grid = new GridPane();
-	        grid.setAlignment(Pos.CENTER);
-	        grid.setVgap(10);
-	        grid.setHgap(5);
+			HBox hBox = new HBox();
+			hBox.setPadding(new Insets(15, 12, 15, 12)); // margins up, right, bottom, left
+			hBox.setSpacing(10); // node distance 10 pixel
 
-	        grid.add(timeLabel, 0, 0);   
-	        grid.add(time, 1, 0);
+			GridPane grid = new GridPane();
+			grid.setAlignment(Pos.CENTER);
+			grid.setVgap(10);
+			grid.setHgap(5);
+
+			grid.add(timeLabel, 0, 0); // column, row
+			grid.add(time, 1, 0);
 
 			grid.add(expectedVisitorsLabel, 0, 1);
 			grid.add(expectedVisitors, 1, 1);
 
-	        grid.add(delayLabel, 0, 2);
-	        grid.add(delay, 1, 2);
+			grid.add(delayLabel, 0, 2);
+			grid.add(delay, 1, 2);
 
-	        grid.add(entranceServersLabel, 0, 3);
-	        grid.add(entranceServers, 1, 3);
+			grid.add(entranceServersLabel, 0, 3);
+			grid.add(entranceServers, 1, 3);
 
-	        grid.add(barServersLabel, 0, 4);
-	        grid.add(barServers, 1, 4);
+			grid.add(barServersLabel, 0, 4);
+			grid.add(barServers, 1, 4);
 
-	        grid.add(toiletServersLabel, 0, 5);
-	        grid.add(toiletServers, 1, 5);
+			grid.add(toiletServersLabel, 0, 5);
+			grid.add(toiletServers, 1, 5);
 
-	        grid.add(resultLabel, 0, 6);
-	        grid.add(results, 1, 6);
+			grid.add(new Label("Festival capacity:"), 0, 6);
+			grid.add(festivalCapacity, 1, 6);
 
-	        grid.add(startButton,0, 7);
-	        grid.add(speedUpButton, 0, 8);
-	        grid.add(slowButton, 1, 8);
-	        
-	        display = new FestivalVisualisation(600, 424);
+			grid.add(new Label("Stage capacity:"), 0, 7);
+			grid.add(stageCapacity, 1, 7);
 
-	        barPanel = new BarPanel(600, 270);
+			grid.add(resultLabel, 0, 8);
+			grid.add(results, 1, 8);
 
-	        VBox rightSide = new VBox(10, (Canvas) display, barPanel);
+			grid.add(startButton, 0, 9);
+			grid.add(stopButton, 1, 9);
+			grid.add(speedUpButton, 0, 10);
+			grid.add(slowButton, 1, 10);
 
-	        
-	        hBox.getChildren().addAll(grid, rightSide);
-	        
-	        Scene scene = new Scene(hBox);
-	        primaryStage.setScene(scene);
-	        primaryStage.show();
-		} catch(Exception e) {
+			display = new FestivalVisualisation(600, 424);
+
+			barPanel = new BarPanel(600, 270);
+
+			VBox rightSide = new VBox(10, (Canvas) display, barPanel);
+
+			// Fill the box:
+			hBox.getChildren().addAll(grid, rightSide);
+
+			Scene scene = new Scene(hBox);
+			primaryStage.setScene(scene);
+			primaryStage.show();
+		} catch (Exception e) {
 			e.printStackTrace();
 		}
 	}
 
-	
+	/* UI interface methods (controller calls) */
 	@Override
-	public double getTime(){
+	public double getTime() {
 		try {
 			return Double.parseDouble(time.getText().trim());
 		} catch (NumberFormatException exception) {
@@ -205,7 +237,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	}
 
 	@Override
-	public long getDelay(){
+	public long getDelay() {
 		try {
 			return Long.parseLong(delay.getText().trim());
 		} catch (NumberFormatException exception) {
@@ -215,8 +247,8 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 	@Override
 	public void setEndingTime(double time) {
-		 DecimalFormat formatter = new DecimalFormat("#0.00");
-		 this.results.setText(formatter.format(time));
+		DecimalFormat formatter = new DecimalFormat("#0.00");
+		this.results.setText(formatter.format(time));
 	}
 
 	@Override
@@ -226,12 +258,19 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	}
 
 	@Override
-	public IVisualisation getVisualisation() {
-		 return display;
+	public void showResults(simu.model.SimulationResults results) {
+		startButton.setDisable(false);
+		stopButton.setDisable(true);
+		ResultsWindow.show(results);
 	}
 
-	@Override 
-	public void showError(String message) { 
+	@Override
+	public IVisualisation getVisualisation() {
+		return display;
+	}
+
+	@Override
+	public void showError(String message) {
 		Alert alert = new Alert(Alert.AlertType.ERROR);
 		alert.setTitle("Config Error");
 		alert.setHeaderText("Could not start simulation");
@@ -239,7 +278,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		alert.showAndWait();
 	}
 
-	@Override 
+	@Override
 	public int getExpectedVisitors() {
 		try {
 			return Integer.parseInt(expectedVisitors.getText().trim());
@@ -248,95 +287,50 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		}
 	}
 
-	@Override 
+	@Override
 	public int getEntranceServers() {
 		return Integer.parseInt(entranceServers.getText().trim());
 	}
 
-	@Override 
+	@Override
 	public int getBarServers() {
 		return Integer.parseInt(barServers.getText().trim());
 	}
 
-	@Override 
+	@Override
 	public int getToiletServers() {
 		return Integer.parseInt(toiletServers.getText().trim());
 	}
 
 	@Override
+	public int getFestivalCapacity() {
+		return Integer.parseInt(festivalCapacity.getText().trim());
+	}
+
+	@Override
+	public int getStageCapacity() {
+		return Integer.parseInt(stageCapacity.getText().trim());
+	}
+
+	@Override
 	public void setSimulationRunning(boolean running) {
-		
+		// Ensure we're on JavaFX thread (Controller calls this from engine thread via
+		// Platform.runLater)
 		startButton.setDisable(running);
-		
+		stopButton.setDisable(!running);
+		// Optionally disable input fields during run
 		time.setDisable(running);
 		delay.setDisable(running);
 		expectedVisitors.setDisable(running);
 		entranceServers.setDisable(running);
 		barServers.setDisable(running);
 		toiletServers.setDisable(running);
+		festivalCapacity.setDisable(running);
+		stageCapacity.setDisable(running);
 	}
 
-	@Override
-	public void showSimulationResults(simu.model.SimulationResults results) {
-		Alert alert = new Alert(Alert.AlertType.INFORMATION);
-		alert.setTitle("Simulation Results");
-		alert.setHeaderText("Festival Simulation Completed");
-		
-		
-		StringBuilder sb = new StringBuilder();
-		sb.append(String.format("Simulation Time: %.2f min%n", results.simulationEndTime()));
-		sb.append(String.format("Total Visitors: %d%n", results.totalVisitors()));
-		sb.append(String.format("Avg Time in Festival: %.2f min%n%n", results.avgVisitorTimeInFestival()));
-		
-		
-		sb.append("=== BOTTLENECK ===\n");
-		sb.append(results.bottleneckServicePoint()).append("\n\n");
-		
-		
-		sb.append("=== SERVICE POINTS ===\n");
-		for (var sp : results.servicePoints()) {
-			sb.append(String.format("%s:%n", sp.name()));
-			sb.append(String.format("  Arrivals: %d | Served: %d%n", sp.arrivals(), sp.served()));
-			sb.append(String.format("  Utilization: %.2f | Throughput: %.2f/min%n", sp.utilization(), sp.throughput()));
-			sb.append(String.format("  Avg Wait (Wq): %.2f min | Avg Response (Ws): %.2f min%n", sp.avgWaitTime(), sp.avgResponseTime()));
-			sb.append(String.format("  Avg Queue Len (Nq): %.2f | Avg System Len (Ns): %.2f | Max Queue: %d%n%n",
-					sp.avgQueueLength(), sp.avgSystemLength(), sp.maxQueueLength()));
-		}
-		
-		
-		var stage = results.stage();
-		sb.append("=== STAGE ===\n");
-		sb.append(String.format("Admitted: %d | Rejected: %d%n", stage.totalAdmitted(), stage.totalRejected()));
-		sb.append(String.format("Peak Attendance: %d / %d%n", stage.peakAttendance(), stage.capacity()));
-		sb.append("Attendance per performance: ").append(stage.attendancePerPerformance()).append("\n");
-		sb.append("Rejected per performance: ").append(stage.rejectedPerPerformance()).append("\n\n");
-		
-		
-		var bar = results.barInventory();
-		sb.append("=== BAR INVENTORY ===\n");
-		sb.append(String.format("Initial Stock: %d%n", bar.initialStock()));
-		sb.append(String.format("Total Sold: %d%n", bar.totalSold()));
-		sb.append(String.format("Remaining Stock: %d%n", bar.remainingStock()));
-		sb.append(String.format("Replenishments: %d (threshold: %d, amount: %d)%n", 
-				bar.replenishmentCount(), bar.replenishmentThreshold(), bar.replenishmentAmount()));
-		
-		
-		TextArea textArea = new TextArea(sb.toString());
-		textArea.setEditable(false);
-		textArea.setWrapText(true);
-		textArea.setFont(javafx.scene.text.Font.font("Monospaced", 12));
-		textArea.setPrefSize(600, 500);
-		
-		alert.getDialogPane().setContent(textArea);
-		alert.getDialogPane().setPrefSize(650, 550);
-		alert.showAndWait();
-	}
-
-	
+	/* JavaFX-application (UI) start-up */
 	public static void main(String[] args) {
 		launch(args);
 	}
 }
-
-
-

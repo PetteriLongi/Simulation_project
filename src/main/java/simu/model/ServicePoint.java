@@ -231,6 +231,3 @@ public class ServicePoint {
         }
     }
 }
-
-
-

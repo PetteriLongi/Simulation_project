@@ -6,7 +6,7 @@ import javafx.scene.paint.Color;
 import simu.model.SimulationSnapshot;
 import simu.model.SimulationSnapshot.ProductInfo;
 
-
+// Shows the bar's stock and demand
 public class BarPanel extends Canvas {
     private static final int FIRST_ROW = 40;
     private static final int STOCK_BAR_X = 75;
@@ -65,7 +65,7 @@ public class BarPanel extends Canvas {
         gc.setFill(Color.BLACK);
         gc.fillText(product.name(), 10, y + 12);
 
-        
+        // green = plenty, orange = low, red = out
         double scale = Math.max(1, Math.max(product.startStock(), product.stock()));
         double fraction = product.stock() / scale;
         gc.setFill(Color.WHITE);
@@ -111,6 +111,3 @@ public class BarPanel extends Canvas {
                 10, y + 28);
     }
 }
-
-
-

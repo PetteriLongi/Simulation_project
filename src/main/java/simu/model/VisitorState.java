@@ -7,6 +7,3 @@ public enum VisitorState {
     STAGE,
     EXITED
 }
-
-
-
