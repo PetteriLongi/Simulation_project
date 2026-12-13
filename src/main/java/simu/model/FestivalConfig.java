@@ -13,8 +13,14 @@ import java.util.Properties;
  * Reads settings from {@code config/festival.properties} and validates their values.
  */
 public final class FestivalConfig {
+    /** Properties holding all loaded configuration values. */
     private final Properties properties;
 
+    /**
+     * Wraps a {@link Properties} object in a festival configuration.
+     *
+     * @param properties loaded configuration properties
+     */
     private FestivalConfig(Properties properties) {
         this.properties = properties;
     }
@@ -198,6 +204,12 @@ public final class FestivalConfig {
         }
     }
 
+    /**
+     * Parses a required property value as an integer.
+     *
+     * @param key the setting's name in the file
+     * @return parsed integer value
+     */
     private int parseInt(String key) {
         String text = requiredValue(key);
 
@@ -208,6 +220,12 @@ public final class FestivalConfig {
         }
     }
 
+    /**
+     * Returns the trimmed value for a required property or throws if missing or blank.
+     *
+     * @param key the setting's name in the file
+     * @return non-blank trimmed property value
+     */
     private String requiredValue(String key) {
         String value = properties.getProperty(key);
 

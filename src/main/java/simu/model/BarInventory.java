@@ -9,11 +9,17 @@ import java.util.function.DoubleSupplier;
  * Tracks the bar's drink products, stock levels, substitutions, and restocking.
  */
 public class BarInventory {
+    /** All drink products available at the bar. */
     private final List<BarProduct> products;
+    /** Random number source returning values in [0, 1). */
     private final DoubleSupplier random;
+    /** Stock level at or below which a restock order is triggered. */
     private final int orderLimit;
+    /** Units delivered per restock order, or 0 if restocking is disabled. */
     private final int orderAmount; // 0 = no restocking
+    /** Time delay between placing a restock order and receiving it. */
     private final double deliveryTime;
+    /** Probability (0 to 1) that a visitor accepts a substitute drink when out of stock. */
     private final double substituteChance;
 
     /**
@@ -137,6 +143,12 @@ public class BarInventory {
         return null;
     }
 
+    /**
+     * Picks an in-stock substitute product different from the wanted product, weighted by demand.
+     *
+     * @param wanted the unavailable product the visitor originally wanted
+     * @return an in-stock substitute product, or null if everything else is out of stock
+     */
     private BarProduct chooseOther(BarProduct wanted) {
         int totalWeight = 0;
         for (BarProduct product : products) {

@@ -6,6 +6,7 @@ import simu.framework.Event;
  * Event representing the start or end of a stage show.
  */
 public final class ShowEvent extends Event {
+    /** Stage show associated with this event. */
     private final Show show;
 
     /**

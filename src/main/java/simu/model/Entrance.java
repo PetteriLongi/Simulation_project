@@ -6,16 +6,26 @@ import java.util.Locale;
  * Manages the festival gate, including opening hours, queue limit, capacity, and arrival statistics.
  */
 public class Entrance {
+    /** Simulation time when the gate opens. */
     private final double opens;
+    /** Simulation time when the gate closes, or -1 if it never closes. */
     private final double closes;
+    /** Maximum allowed queue length at the gate, or 0 for unlimited. */
     private final int maxQueue;
+    /** Maximum visitors allowed inside the festival, or 0 for unlimited. */
     private final int festivalCapacity;
 
+    /** Total visitors who arrived at the gate. */
     private int arrived;
+    /** Visitors turned away because the gate was closed. */
     private int turnedAwayClosed;
+    /** Visitors turned away because the entrance queue was full. */
     private int turnedAwayQueue;
+    /** Visitors admitted into the festival. */
     private int admitted;
+    /** Longest entrance queue length recorded during the run. */
     private int peakQueue;
+    /** Highest number of visitors inside the festival at once. */
     private int peakInside;
 
     /**

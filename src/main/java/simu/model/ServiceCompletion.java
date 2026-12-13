@@ -6,6 +6,7 @@ import simu.framework.Event;
  * Event representing a customer finishing service at a service point.
  */
 public final class ServiceCompletion extends Event {
+    /** Customer whose service has finished. */
     private final Customer customer;
 
     /**

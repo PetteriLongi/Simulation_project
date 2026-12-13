@@ -13,24 +13,41 @@ import java.util.function.BooleanSupplier;
  * Represents a service point with a queue, one or more servers, and waiting/utilization statistics.
  */
 public class ServicePoint {
+    /** Waiting customers in FIFO queue order. */
     private final LinkedList<Customer> queue = new LinkedList<>();
+    /** Customers currently being served at this service point. */
     private final List<Customer> inService = new ArrayList<>();
+    /** Random generator used to sample service durations. */
     private final ContinuousGenerator generator;
+    /** Event list where service completion events are scheduled. */
     private final EventList eventList;
+    /** Event type scheduled when a service finishes. */
     private final EventType eventTypeScheduled;
+    /** Number of parallel servers available at this service point. */
     private final int serverCount;
+    /** Condition checked before starting service for the next queued customer. */
     private BooleanSupplier startAllowed = () -> true;
 
+    /** Number of servers currently busy. */
     private int busyServers;
+    /** Sum of queue waiting times for all served customers. */
     private double totalQueueTime;
+    /** Sum of total response times (wait + service) for all served customers. */
     private double totalResponseTime;
+    /** Sum of completed server busy times. */
     private double busyTime;
+    /** Total number of customers who finished service. */
     private int servedCount;
+    /** Total number of customers who joined the queue. */
     private int arrivalCount;
+    /** Longest queue length reached during the run. */
     private int maxQueueLength;
 
+    /** Time-weighted integral of queue length for computing average queue length. */
     private double queueLengthIntegral;
+    /** Time-weighted integral of total customers here (queue + in service). */
     private double systemLengthIntegral;
+    /** Simulation time of the most recent queue or service change. */
     private double lastEventTime;
 
     /**
@@ -63,6 +80,11 @@ public class ServicePoint {
         this.serverCount = serverCount;
     }
 
+    /**
+     * Samples the generator until a strictly positive service time is produced.
+     *
+     * @return positive service duration
+     */
     private double samplePositiveServiceTime() {
         for (int attempt = 0; attempt < 1000; attempt++) {
             double sample = generator.sample();
@@ -73,6 +95,9 @@ public class ServicePoint {
         throw new IllegalStateException("Failed to generate a positive service time after 1000 attempts");
     }
 
+    /**
+     * Advances the time-weighted queue and system length integrals up to the current clock time.
+     */
     private void integrateTime() {
         double now = Clock.getInstance().getTime();
         double elapsed = now - lastEventTime;
@@ -368,6 +393,11 @@ public class ServicePoint {
         return (double) servedCount / totalTime;
     }
 
+    /**
+     * Validates that the given total simulation time is finite, positive, and not earlier than the last event.
+     *
+     * @param totalTime total simulation time to validate
+     */
     private void validateTotalTime(double totalTime) {
         if (!Double.isFinite(totalTime) || totalTime <= 0 || totalTime < lastEventTime) {
             throw new IllegalArgumentException(

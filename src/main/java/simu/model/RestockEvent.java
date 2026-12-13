@@ -6,6 +6,7 @@ import simu.framework.Event;
  * Event representing a restock delivery arriving for a bar product.
  */
 public final class RestockEvent extends Event {
+    /** Bar product being restocked by this event. */
     private final BarProduct product;
 
     /**

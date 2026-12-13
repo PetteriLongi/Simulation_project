@@ -5,11 +5,16 @@ import java.util.List;
 
 /** Builds the console report and result data for a completed simulation. */
 public final class SimulationReporter {
+    /** Display names corresponding to the three service points. */
     private static final String[] SERVICE_NAMES = { "Entrance", "Bar", "Toilet" };
 
+    /** Service points included in the report (entrance, bar, toilet). */
     private final ServicePoint[] servicePoints;
+    /** Festival entrance model. */
     private final Entrance entrance;
+    /** Festival stage model. */
     private final Stage stage;
+    /** Bar inventory model. */
     private final BarInventory barInventory;
 
     /**
@@ -48,6 +53,12 @@ public final class SimulationReporter {
                 services, barInventory.getInfo(totalTime), stage.getCapacity(), shows, report);
     }
 
+    /**
+     * Formats the full text report for console output and file saving.
+     *
+     * @param totalTime simulation end time
+     * @return formatted report text
+     */
     private String buildConsoleReport(double totalTime) {
         StringBuilder text = new StringBuilder();
         for (int i = 0; i < servicePoints.length; i++) {
@@ -85,6 +96,11 @@ public final class SimulationReporter {
         return text.toString();
     }
 
+    /**
+     * Builds summary statistics for each service point.
+     *
+     * @return list of service point stats
+     */
     private List<SimulationResults.ServiceStat> buildServiceStats() {
         List<SimulationResults.ServiceStat> services = new ArrayList<>();
         for (int i = 0; i < servicePoints.length; i++) {
@@ -98,6 +114,12 @@ public final class SimulationReporter {
         return services;
     }
 
+    /**
+     * Builds summary statistics for every show that started before the simulation ended.
+     *
+     * @param totalTime simulation end time
+     * @return list of show stats
+     */
     private List<SimulationResults.ShowStat> buildShowStats(double totalTime) {
         List<SimulationResults.ShowStat> shows = new ArrayList<>();
         for (Show show : stage.getShows()) {

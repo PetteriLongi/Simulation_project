@@ -4,13 +4,20 @@ package simu.model;
  * Represents a single scheduled performance on the festival stage and its attendance stats.
  */
 public class Show {
+    /** Name of the show. */
     private final String name;
+    /** Simulation time when the show starts. */
     private final double start;
+    /** Length of the show. */
     private final double duration;
 
+    /** Number of visitors who entered the stage during this show. */
     private int entered;
+    /** Number of visitors turned away because the stage was full. */
     private int turnedAway;
+    /** Number of visitors who left when the show ended. */
     private int left;
+    /** Simulation time when the stage first became full, or -1 if it did not fill up. */
     private double fullAt = -1;
 
     /**
@@ -104,22 +111,41 @@ public class Show {
         return fullAt;
     }
 
+    /**
+     * Records one visitor entering the stage for this show.
+     */
     void addEntered() {
         entered++;
     }
 
+    /**
+     * Records one visitor turned away because the stage was full.
+     */
     void addTurnedAway() {
         turnedAway++;
     }
 
+    /**
+     * Records the simulation time when the stage reached capacity.
+     *
+     * @param time simulation time when the stage became full
+     */
     void setFullAt(double time) {
         fullAt = time;
     }
 
+    /**
+     * Records how many visitors departed when this show ended.
+     *
+     * @param left departing audience size
+     */
     void setLeft(int left) {
         this.left = left;
     }
 
+    /**
+     * Resets all attendance and rejection counters for a new simulation run.
+     */
     void resetStats() {
         entered = 0;
         turnedAway = 0;

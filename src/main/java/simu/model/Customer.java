@@ -7,18 +7,27 @@ import simu.framework.Trace;
  * Represents a festival visitor moving through the simulation.
  */
 public class Customer {
+	/** Simulation time when the visitor arrived. */
 	private double arrivalTime;
+	/** Simulation time when the visitor left the festival. */
 	private double removalTime;
+	/** Unique sequential visitor ID. */
 	private int id;
+	/** Counter for assigning the next visitor ID. */
 	private static int i = 1;
+	/** Cumulative time spent in the festival by completed visitors. */
 	private static double sum = 0;
+	/** Number of visitors who have completed their visit. */
 	private static int completedCustomerCount = 0;
+	/** Current state or destination of the visitor. */
 	private VisitorState state = VisitorState.DECISION;
+	/** Number of activities the visitor has finished. */
 	private int completedActivities = 0;
 	/** Time when the visitor joined the queue it is in now. */
 	private double queueJoinTime;
 	/** Time when the visitor's current service started. */
 	private double serviceStartTime;
+	/** Drink product the visitor plans to request at the bar. */
 	private BarProduct wantedProduct;
 
 	/**

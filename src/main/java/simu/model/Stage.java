@@ -11,17 +11,29 @@ import java.util.Set;
  * Manages the festival stage, scheduled shows, active audience, and attendance statistics.
  */
 public class Stage {
+    /** Maximum number of visitors allowed at the stage at once. */
     private final int capacity;
+    /** Chronologically sorted list of scheduled shows. */
     private final List<Show> shows;
+    /** Visitors currently watching at the stage. */
     private final List<Customer> attendees = new ArrayList<>();
+    /** Final audience count recorded for each completed performance. */
     private final List<Integer> attendancePerPerformance = new ArrayList<>();
+    /** Full-stage rejection count recorded for each completed performance. */
     private final List<Integer> rejectedPerPerformance = new ArrayList<>();
+    /** Currently active show, or null when no show is playing. */
     private Show currentShow;
+    /** True while a performance is currently active on the stage. */
     private boolean performanceActive;
+    /** Total visitors admitted to the stage across all performances. */
     private int admittedCount;
+    /** Total visitors turned away from the stage and rerouted. */
     private int reroutedCount;
+    /** Visitors rejected because no show was playing at the time. */
     private int noShowRejections;
+    /** Highest audience size reached at the stage. */
     private int peakAttendance;
+    /** Number of full-stage rejections during the currently active performance. */
     private int currentPerformanceRejected;
 
     /**

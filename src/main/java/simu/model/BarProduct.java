@@ -4,21 +4,35 @@ package simu.model;
  * Represents a drink product sold at the bar along with its stock and sales statistics.
  */
 public class BarProduct {
+    /** Product name. */
     private final String name;
+    /** Initial stock count at simulation start. */
     private final int startStock;
+    /** Relative demand weight used when visitors pick a drink. */
     private final int demandWeight;
 
+    /** Current units available in stock. */
     private int stock;
+    /** Total times visitors requested this product. */
     private int demand;
+    /** Total units sold (including substitute sales). */
     private int sold;
+    /** Units sold as a substitute when another drink was out of stock. */
     private int substituteSales;
+    /** Times requested while out of stock. */
     private int unmet;
+    /** Visitors who left without a drink after this product was out of stock. */
     private int lost;
+    /** Number of completed restock deliveries. */
     private int deliveries;
+    /** True while a restock delivery is on the way. */
     private boolean orderPending;
 
+    /** Simulation time when the current stockout started, or -1 if in stock. */
     private double outOfStockSince = -1; // -1 = in stock
+    /** Accumulated time spent out of stock from past stockouts. */
     private double outOfStockTime;
+    /** Simulation time of the first stockout, or -1 if it has not run out. */
     private double firstStockout = -1; // -1 = has not run out
 
     /**
@@ -167,10 +181,18 @@ public class BarProduct {
         return outOfStockTime;
     }
 
+    /**
+     * Increments the demand counter for this product by one.
+     */
     void addDemand() {
         demand++;
     }
 
+    /**
+     * Sells one unit of this product and starts tracking stockout time if stock reaches zero.
+     *
+     * @param now current simulation time
+     */
     void sellOne(double now) {
         if (stock == 0) {
             throw new IllegalStateException(name + " is out of stock.");
@@ -185,22 +207,42 @@ public class BarProduct {
         }
     }
 
+    /**
+     * Increments the substitute sales counter by one.
+     */
     void addSubstituteSale() {
         substituteSales++;
     }
 
+    /**
+     * Increments the unmet demand counter by one.
+     */
     void addUnmet() {
         unmet++;
     }
 
+    /**
+     * Increments the lost sales counter by one.
+     */
     void addLost() {
         lost++;
     }
 
+    /**
+     * Sets whether a restock order is currently pending for this product.
+     *
+     * @param pending true if an order is on the way
+     */
     void setOrderPending(boolean pending) {
         orderPending = pending;
     }
 
+    /**
+     * Adds delivered stock, clears the pending order flag, and closes any active stockout period.
+     *
+     * @param amount number of units delivered
+     * @param now current simulation time
+     */
     void addStock(int amount, double now) {
         orderPending = false;
         stock += amount;

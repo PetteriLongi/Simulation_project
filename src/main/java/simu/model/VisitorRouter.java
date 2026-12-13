@@ -7,7 +7,9 @@ import java.util.Map;
  * Chooses the next destination for a visitor based on configured routing weights.
  */
 public class VisitorRouter {
+    /** Uniform random generator returning values in [0, 1) for weighted routing. */
     private final Uniform uniformGenerator = new Uniform(0.0, 1.0);
+    /** Routing weight table mapping each origin to destination weights. */
     private final Map<RouteOrigin, Map<VisitorState, Integer>> routingWeights;
 
     /**
@@ -90,6 +92,9 @@ public class VisitorRouter {
         return lastPositiveDestination;
     }
 
+    /**
+     * Checks that every origin has a positive total weight and a positive non-stage weight.
+     */
     private void validateRoutingWeights() {
         for (Map.Entry<RouteOrigin, Map<VisitorState, Integer>> row : routingWeights.entrySet()) {
             long totalWeight = 0;
