@@ -19,6 +19,9 @@ import java.io.IOException;
 import simu.model.FestivalConfig;
 import datasource.MariaDbConnection;
 
+/**
+ * Main JavaFX window for configuring, running, and watching the festival simulation.
+ */
 public class SimulatorGUI extends Application implements ISimulatorUI {
 	private static final String DECIMAL_INPUT = "\\d*(\\.\\d*)?";
 	private static final String INTEGER_INPUT = "\\d*";
@@ -323,6 +326,11 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		stageCapacity.setDisable(running);
 	}
 
+	/**
+	 * Launches the JavaFX simulator application.
+	 *
+	 * @param args command-line arguments
+	 */
 	public static void main(String[] args) {
 		launch(args);
 	}

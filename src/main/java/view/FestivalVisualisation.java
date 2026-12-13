@@ -15,7 +15,9 @@ import simu.model.SimulationSnapshot;
 import simu.model.SimulationSnapshot.VisitorDot;
 import simu.model.SimulationSnapshot.Zone;
 
-// Draws the festival: every visitor is a dot
+/**
+ * Animated JavaFX canvas that draws the festival zones and each visitor as a moving dot.
+ */
 public class FestivalVisualisation extends Canvas implements IVisualisation {
 
     private static final int BOX_W = 290;
@@ -71,6 +73,12 @@ public class FestivalVisualisation extends Canvas implements IVisualisation {
     private int[] queueCount = new int[4];
     private int[] servingCount = new int[4];
 
+    /**
+     * Creates the festival visualization canvas and starts its animation loop.
+     *
+     * @param w canvas width in pixels
+     * @param h canvas height in pixels
+     */
     public FestivalVisualisation(int w, int h) {
         super(w, h);
         gc = getGraphicsContext2D();
