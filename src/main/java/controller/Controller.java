@@ -14,6 +14,11 @@ import dao.DatabaseResultStorage;
 import dao.FileResultStorage;
 import dao.ResultStorage;
 
+/**
+ * Connects the JavaFX simulator UI with the simulation engine.
+ * Validates user inputs, runs the engine on a background thread, saves results to CSV
+ * and MariaDB, and forwards UI updates onto the JavaFX Application Thread.
+ */
 public class Controller implements IControllerVtoM, IControllerMtoV {
 	private static final long MAX_DELAY_MILLIS = 5000;
 
@@ -24,6 +29,11 @@ public class Controller implements IControllerVtoM, IControllerMtoV {
 	private final AtomicReference<SimulationSnapshot> latestSnapshot = new AtomicReference<>();
 	private final AtomicBoolean updatePending = new AtomicBoolean(false);
 
+	/**
+	 * Creates a controller bound to the given simulator UI.
+	 *
+	 * @param ui the simulator user interface
+	 */
 	public Controller(ISimulatorUI ui) {
 		this.ui = ui;
 	}
