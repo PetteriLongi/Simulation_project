@@ -7,6 +7,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+/**
+ * Manages the festival stage, scheduled shows, active audience, and attendance statistics.
+ */
 public class Stage {
     private final int capacity;
     private final List<Show> shows;
@@ -21,10 +24,21 @@ public class Stage {
     private int peakAttendance;
     private int currentPerformanceRejected;
 
+    /**
+     * Creates a stage with the given audience capacity and no scheduled shows.
+     *
+     * @param capacity maximum number of visitors allowed at the stage
+     */
     public Stage(int capacity) {
         this(capacity, List.of());
     }
 
+    /**
+     * Creates a stage with the given audience capacity and show schedule.
+     *
+     * @param capacity maximum number of visitors allowed at the stage
+     * @param shows list of non-overlapping shows with unique names
+     */
     public Stage(int capacity, List<Show> shows) {
         if (capacity <= 0) {
             throw new IllegalArgumentException("Stage capacity must be greater than zero.");
@@ -49,6 +63,14 @@ public class Stage {
         this.shows = sorted;
     }
 
+    /**
+     * Builds a stage and its show schedule from the festival configuration.
+     *
+     * @param config festival configuration
+     * @param simulationTime total simulation duration
+     * @param capacity maximum stage audience capacity
+     * @return configured stage instance
+     */
     public static Stage fromConfig(FestivalConfig config, double simulationTime, int capacity) {
         List<Show> shows = new ArrayList<>();
 
@@ -73,10 +95,18 @@ public class Stage {
         return new Stage(capacity, shows);
     }
 
+    /**
+     * Starts an unnamed performance on the stage.
+     */
     public void startPerformance() {
         startPerformance(null);
     }
 
+    /**
+     * Starts a performance for the given show on the stage.
+     *
+     * @param show the show starting now, or null if unnamed
+     */
     public void startPerformance(Show show) {
         if (performanceActive) {
             throw new IllegalStateException("Performance is already active.");
@@ -86,6 +116,11 @@ public class Stage {
         currentPerformanceRejected = 0;
     }
 
+    /**
+     * Ends the current performance, records its statistics, and returns the departing audience.
+     *
+     * @return list of visitors leaving the stage
+     */
     public List<Customer> endPerformance() {
         if (!performanceActive) {
             throw new IllegalStateException("No performance is active");
@@ -107,10 +142,23 @@ public class Stage {
         return departingVisitors;
     }
 
+    /**
+     * Tries to admit a visitor to the stage at time 0.
+     *
+     * @param visitor visitor trying to enter the stage
+     * @return true if admitted, false if rejected
+     */
     public boolean admit(Customer visitor) {
         return admit(visitor, 0.0);
     }
 
+    /**
+     * Tries to admit a visitor to the stage if a performance is active and capacity allows.
+     *
+     * @param visitor visitor trying to enter the stage
+     * @param now current simulation time
+     * @return true if admitted, false if no show is active or the stage is full
+     */
     public boolean admit(Customer visitor, double now) {
         if (!performanceActive) {
             reroutedCount++;
@@ -139,18 +187,39 @@ public class Stage {
         return true;
     }
 
+    /**
+     * Returns a copy of the visitors currently watching at the stage.
+     *
+     * @return current stage attendees
+     */
     public List<Customer> getAttendees() {
         return new ArrayList<>(attendees);
     }
 
+    /**
+     * Checks whether a performance is currently active on the stage.
+     *
+     * @return true if a show is active
+     */
     public boolean isPerformanceActive() {
         return performanceActive;
     }
 
+    /**
+     * Returns the show currently playing, or null during a break.
+     *
+     * @return current show, or null
+     */
     public Show getCurrentShow() {
         return currentShow;
     }
 
+    /**
+     * Returns the next show scheduled to start after the given time, or null if none remain.
+     *
+     * @param now current simulation time
+     * @return next upcoming show, or null
+     */
     public Show getNextShow(double now) {
         for (Show show : shows) {
             if (show.getStart() > now) {
@@ -160,42 +229,90 @@ public class Stage {
         return null;
     }
 
+    /**
+     * Returns an unmodifiable list of all scheduled shows in chronological order.
+     *
+     * @return scheduled shows
+     */
     public List<Show> getShows() {
         return List.copyOf(shows);
     }
 
+    /**
+     * Returns the number of visitors currently at the stage.
+     *
+     * @return current attendance
+     */
     public int getAttendance() {
         return attendees.size();
     }
 
+    /**
+     * Returns the maximum audience capacity of the stage.
+     *
+     * @return stage capacity
+     */
     public int getCapacity() {
         return capacity;
     }
 
+    /**
+     * Returns the total number of visitors admitted to the stage across all shows.
+     *
+     * @return total admitted count
+     */
     public int getAdmittedCount() {
         return admittedCount;
     }
 
+    /**
+     * Returns the total number of stage visitors who could not enter and were rerouted.
+     *
+     * @return total rerouted count
+     */
     public int getReroutedCount() {
         return reroutedCount;
     }
 
+    /**
+     * Returns how many visitors were rejected because no show was playing.
+     *
+     * @return no-show rejection count
+     */
     public int getNoShowRejections() {
         return noShowRejections;
     }
 
+    /**
+     * Returns the highest audience size reached at the stage.
+     *
+     * @return peak stage attendance
+     */
     public int getPeakAttendance() {
         return peakAttendance;
     }
 
+    /**
+     * Returns the final attendance count for each completed performance.
+     *
+     * @return attendance counts per finished performance
+     */
     public List<Integer> getAttendancePerPerformance() {
         return attendancePerPerformance;
     }
 
+    /**
+     * Returns the full-stage rejection count for each completed performance.
+     *
+     * @return rejection counts per finished performance
+     */
     public List<Integer> getRejectedPerPerformance() {
         return rejectedPerPerformance;
     }
 
+    /**
+     * Clears the active audience and resets all stage and show statistics for a new run.
+     */
     public void reset() {
         attendees.clear();
         attendancePerPerformance.clear();
@@ -212,6 +329,12 @@ public class Stage {
         }
     }
 
+    /**
+     * Builds a formatted text report summarizing show attendance and rejections.
+     *
+     * @param now simulation end time
+     * @return formatted stage report
+     */
     public String report(double now) {
         StringBuilder text = new StringBuilder();
         text.append(String.format(Locale.ROOT, "Stage shows and audience (%.0f min, capacity %d)\n", now, capacity));

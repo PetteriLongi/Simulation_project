@@ -9,6 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 
+/**
+ * Reads settings from {@code config/festival.properties} and validates their values.
+ */
 public final class FestivalConfig {
     private final Properties properties;
 
@@ -19,6 +22,7 @@ public final class FestivalConfig {
     /**
      * Loads the settings file from the project's config folder.
      * 
+     * @return the loaded festival configuration
      * @throws IOException if the file cannot be read
      */
     public static FestivalConfig load() throws IOException {
@@ -32,10 +36,22 @@ public final class FestivalConfig {
         return new FestivalConfig(properties);
     }
 
+    /**
+     * Creates a configuration directly from an existing {@link Properties} object.
+     *
+     * @param properties settings to wrap
+     * @return a new festival configuration
+     */
     public static FestivalConfig fromProperties(Properties properties) {
         return new FestivalConfig(properties);
     }
 
+    /**
+     * Checks whether a non-blank value exists for the given setting key.
+     *
+     * @param key the setting's name
+     * @return true if the setting is present and not blank
+     */
     public boolean has(String key) {
         String value = properties.getProperty(key);
         return value != null && !value.isBlank();

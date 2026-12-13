@@ -15,6 +15,10 @@ import simu.report.SimuReportW;
 import java.io.IOException;
 import java.nio.file.Path;
 
+/**
+ * Festival simulation engine that coordinates arrivals, service points, stage shows,
+ * bar inventory, and UI updates.
+ */
 public class MyEngine extends Engine {
 
 	private ArrivalProcess arrivalProcess;
@@ -31,6 +35,19 @@ public class MyEngine extends Engine {
 
 	private final List<StageRequest> stageRequests = new ArrayList<>();
 
+	/**
+	 * Creates the festival simulation engine with the given configuration and user settings.
+	 *
+	 * @param controller controller for sending snapshots and results to the UI
+	 * @param config festival configuration settings
+	 * @param duration total simulation duration
+	 * @param expectedVisitors expected number of visitors during the run
+	 * @param entranceServers number of entrance servers
+	 * @param barServers number of bar servers
+	 * @param toiletServers number of toilet servers
+	 * @param festivalCapacity maximum visitors inside the festival, or 0 for unlimited
+	 * @param stageCapacity maximum audience capacity of the stage
+	 */
 	public MyEngine(IControllerMtoV controller,
 			FestivalConfig config,
 			double duration,
@@ -174,10 +191,20 @@ public class MyEngine extends Engine {
 		}
 	}
 
+	/**
+	 * Returns the bar inventory used in this simulation.
+	 *
+	 * @return bar inventory
+	 */
 	public BarInventory getBarInventory() {
 		return barInventory;
 	}
 
+	/**
+	 * Returns the festival entrance model used in this simulation.
+	 *
+	 * @return festival entrance
+	 */
 	public Entrance getEntrance() {
 		return entrance;
 	}

@@ -12,6 +12,14 @@ public final class SimulationReporter {
     private final Stage stage;
     private final BarInventory barInventory;
 
+    /**
+     * Creates a reporter for the given simulation components.
+     *
+     * @param servicePoints array of service points (entrance, bar, toilet)
+     * @param entrance festival entrance model
+     * @param stage festival stage model
+     * @param barInventory bar inventory model
+     */
     public SimulationReporter(ServicePoint[] servicePoints, Entrance entrance, Stage stage,
             BarInventory barInventory) {
         this.servicePoints = servicePoints;
@@ -20,6 +28,14 @@ public final class SimulationReporter {
         this.barInventory = barInventory;
     }
 
+    /**
+     * Prints the console report and builds the final simulation results object.
+     *
+     * @param totalTime simulation end time
+     * @param stopped true if the simulation was stopped early
+     * @param exitedCount number of visitors who left the festival
+     * @return collected simulation results
+     */
     public SimulationResults buildResults(double totalTime, boolean stopped, int exitedCount) {
         String report = buildConsoleReport(totalTime);
         System.out.print(report);
